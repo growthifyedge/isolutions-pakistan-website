@@ -1,10 +1,56 @@
 # iSolutions Pakistan Website — Project Brief for ChatGPT (Analyzer)
 
-**Latest: 2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED** — 25 new products published (54/54 variants incl. corrected Vivo Y32), 281 specs / 36 products verified, 167/167 updates, 67/77 hides (10 deferred by Owner, parents Draft), 20/20 unpublishes, 15/15 new variants; blank tablet warranty accepted by Owner. Git code commit `72ded97` = PROD Worker `99836894` (pushed). No migration or deploy. Pending: circular colour swatches, remove Add Product + Bulk Publish typed confirmations, dynamic brand mega menu, Orders Delete/Trash/Restore/Permanent Delete. Details in the section directly below.
+**Latest: 2026-11-29 RELEASE — 4 UI improvements LIVE on DEV + PROD; DEV moved to Cloudflare** — Add Product + Bulk Publish Confirm dialogs (no typed phrases), PDP circular colour swatches, dynamic Mobile Phones brand menu (PROD: 17 brands incl. ZTE, VgoTel, Villaon, Sego, Dcode). PROD Worker `06161ff6` (rollback `99836894`); DEV = Cloudflare Worker `isolutions-pakistan-dev` `39a0c540` at https://dev.isolutionspakistan.com (Basic Auth, noindex; Firebase DEV kept, storage quota full). Git `2f9110f` = PROD (pushed). No migration. Pending: Orders Delete/Trash/Restore/Permanent Delete; Owner QA. Details in the section directly below.
+
+**Previous:** **2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED** — 25 new products published (54/54 variants incl. corrected Vivo Y32), 281 specs / 36 products verified, 167/167 updates, 67/77 hides (10 deferred by Owner, parents Draft), 20/20 unpublishes, 15/15 new variants; blank tablet warranty accepted by Owner. Git code commit `72ded97` = PROD Worker `99836894` (pushed). No migration or deploy. Pending: circular colour swatches, remove Add Product + Bulk Publish typed confirmations, dynamic brand mega menu, Orders Delete/Trash/Restore/Permanent Delete. Details in the section directly below.
 
 **Previous: 2026-11-29 PROD CATALOGUE CHECKPOINT (Owner STOP)** — superseded by the final checkpoint below (kept as history).
 
-## ★★★★ 2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED — AUTHORITATIVE (supersedes every older section where they differ, including the "Owner STOP" catalogue checkpoint and the Git rows of the 2026-11-28 checkpoint below)
+## ★★★★★ 2026-11-29 RELEASE — 4 UI IMPROVEMENTS LIVE ON DEV + PROD; DEV HOSTING MOVED TO CLOUDFLARE — AUTHORITATIVE FOR CODE, DEPLOYS AND GIT (the catalogue section directly below stays authoritative for PROD catalogue data)
+
+> For a fresh session with no conversation history. All items VERIFIED by Claude on 2026-11-29 unless marked. Owner approved the full scope in chat (release, Cloudflare DEV migration, deploys, commits, pushes, docs). No database write, no migration, no Firebase deletion, no paid-plan change.
+
+### 1. Released (DEV + PROD)
+1. **Add Product** — the `CREATE PRODUCT` typed phrase is removed; "Create product in …" opens a **Cancel / Confirm & Create** dialog (product name, variant count, environment). Dialog opens only when every check passes; any edit closes it; single-run latch; same `runManualCreate` → `apply_catalog_bulk_import_v2` path.
+2. **Catalog Bulk publish** — the `PUBLISH <n>` typed phrase is removed; the existing popup (environment, count, list, PROD banner) now has **Cancel / Confirm & Publish**. New helper `publishConfirmationAllowed(environment, readyCount)` (known environment and ready > 0); `publishLatch` unchanged. The unmounted `AndroidBulkPublish.tsx` keeps the old phrase helper (not restored, not routed).
+3. **PDP circular colour swatches** — "Color: <name>" above round swatches; selected = black outer ring with white gap; out of stock = faded + diagonal strike, disabled, aria-label "… — out of stock"; fills from `src/lib/colourSwatches.ts` (whole marketing names, then last colour word, else a neutral striped fallback — stored colour names never changed). Old image-tile colour CSS removed (incl. phone-PDP overrides). Same `selectColor` path (price, stock, image switching, Add to Cart unchanged).
+4. **Dynamic Mobile Phones menu** (desktop mega menu + mobile drawer) — brands of PUBLISHED Mobile Phones from the existing `search_public_catalog` (via `fetchAllPublicCatalog`), filtered by the public taxonomy (real, active brands), de-duplicated, configured order first then A–Z; loaded once per browser session on first menu/drawer open, cached 30 min in `sessionStorage` (`isp.mobilePhoneMenuBrands.v1`); long lists = ≤7 per column, columns added as needed. Supersedes "Option B" (all 14 configured brands always shown). Until the first open, a fallback shows configured brands present in the taxonomy (can briefly include a brand with only non-phone products). **PROD menu VERIFIED: 17 brands** — Samsung, Infinix, Oppo, Vivo, Tecno, iPhone, Xiaomi, Motorola, Honor, Nothing, Realme, itel, **Dcode, Sego, VgoTel, Villaon, ZTE** (3 columns × 6 rows). DEV shows iPhone, Realme (only published DEV phones).
+
+### 2. DEV hosting — moved to Cloudflare (Firebase DEV kept, unused)
+| Item | Value |
+|---|---|
+| **DEV URL** | **https://dev.isolutionspakistan.com** (Worker custom domain; DNS + certificate created by Cloudflare) |
+| **DEV Worker** | `isolutions-pakistan-dev`, version **`39a0c540-b0b3-43e2-9f43-ae6a5afa13dc`** — config in Git: `deploy/cloudflare-dev/wrangler.dev.jsonc` + `deploy/cloudflare-dev/dev-worker.js`; no workers.dev URL, no preview URLs |
+| Access control | HTTP **Basic Auth** in the Worker (Cloudflare Access not used: the wrangler OAuth token has no Access scope). Worker secrets `DEV_ACCESS_USER` / `DEV_ACCESS_PASSWORD`; **missing secret = every request refused (503)**. Credential stored only in the git-ignored local file `E:\iSolutions Pakistan-Website\.dev-access.local` (never in Git or chat). Rotate: `npx wrangler@4.150.0 secret put DEV_ACCESS_PASSWORD --name isolutions-pakistan-dev` |
+| No indexing | every response `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`; Worker robots.txt `Disallow: /`. Note: the zone's Cloudflare-managed robots.txt is prepended (zone setting, also on PROD; not changed) — DEV stays unindexable through 401 + X-Robots-Tag |
+| Isolation | separate Worker name/domain/secrets/assets; DEV `dist` = `npm run build:dev` (DEV Supabase `acwatgxkcyrdxpcljxjb`); guard `GCLOUD_PROJECT=isolutions-development-cb1ea node scripts/check-hosting-environment.mjs` OK and PROD guard BLOCKED on the DEV build (and vice versa on the PROD build). The other project ref appears in each bundle only inside the environment lookup table (`src/lib/supabaseEnvironment.ts`) — same as before |
+| Firebase DEV | **kept unchanged** — `isolutions-development-cb1ea.web.app` still serves entry `index-CrDiNz7F.js`; release history intact. Firebase deploys fail with HTTP 429 (Hosting storage quota) — no further Firebase DEV deploys; no deletion or plan change was made |
+| DEV deploy | `cd <export>` → `.env.local` (DEV) copied in → `npm run build:dev` → `.env.local` removed → DEV guard → `npx wrangler@4.150.0 deploy --config deploy/cloudflare-dev/wrangler.dev.jsonc` |
+| DEV rollback | `npx wrangler@4.150.0 rollback --name isolutions-pakistan-dev` (first version; previous DEV = Firebase entry `index-CrDiNz7F.js`) |
+| DEV verification | unauthenticated `/` and assets 401 with `WWW-Authenticate`; wrong password 401; with credentials **123/123 dist files byte-identical**; 13 routes 200 (`/`, `/shop`, `/shop?brand=realme`, `/shop?category=mobile-phones&brand=samsung`, `/collections/mobile-phones`, `/collections/mobile-phones/iphone`, `/collections/deals`, `/product/realme-c75x`, `/checkout`, `/admin/login`, `/admin/products`, `/admin/products/add`, `/admin/spec-upload`) |
+
+### 3. PROD
+| Item | Value |
+|---|---|
+| **PROD Worker (live)** | `isolutions-pakistan-test` version **`06161ff6-52e3-438c-93a8-529a3141f5ab`** (100%), entry **`index-CRpjz-RN.js`**, Admin `AdminApp-BqROrRo-.js`, CSS `index-UHla7-fe.css` |
+| **PROD rollback** | **`99836894-e7da-4134-a1d7-450ad61424ed`** (2026-11-28 release) → `npx wrangler@4.150.0 rollback 99836894-e7da-4134-a1d7-450ad61424ed`, run from `E:\iso-export-catalogtools-1128-src`. No migration to undo |
+| Release baseline | **`E:\iso-export-uifour-1129-src`** (= Git `2f9110f`; its `dist/` = the deployed PROD build). `node_modules` junction → `E:\iso-export-s26fe-final-1124-src\node_modules`. Previous baseline `E:\iso-export-catalogtools-1128-src` = rollback source |
+| Build checks | fresh `npm run build:prod` (`.env.production.local` → `nlxfwppywxumymbjkvwt`, no `.env.local`); PROD guard OK, DEV guard BLOCKED; chunks vs previous: entry, Admin JS, CSS, `index.html` changed; catalogWorkbook / PromoPopup / promoPopup / refresh-cw / StaffApp renamed with identical sizes (chunk-name + minifier-variable changes only) |
+| Verification | **123/123 dist files byte-identical** on `isolutionspakistan.com`; same 13 routes 200; robots.txt + sitemap.xml 200; `www` → root **301**; no X-Robots-Tag on PROD; live menu (17 brands, above) and live swatches (VgoTel Flex 3: White / Blue / Orange) checked in the browser |
+| Tests | not re-run for the release (Owner: avoid repeats) — previously PASS on localhost: 43/43 (confirmation dialogs), 46/46 (swatches + PDP), 20/20 (menu); export `tsc -b` PASS, ESLint 0 errors (4 known storefront warnings) |
+
+### 4. Git (VERIFIED)
+- Branch `feature/checkout-orders-shipping`, pushed (no force push). Release commit **`2f9110f`** = exactly 14 files (12 release files + 2 DEV Worker config files); `git --work-tree=E:\iso-export-uifour-1129-src diff --ignore-cr-at-eol --stat 2f9110f -- . ':!*.md'` = empty → **Git = PROD** again. Docs commit = the commit containing this section.
+- Remaining uncommitted = the same **39** entries as before (split-file leftovers in `AdminApp.tsx` and `androidSmartStockUpdate.test.mjs`, HOLD `stockListDelta.ts` + `colourAliases.ts`, `specificationBulkUpload.test.mjs` hunk, official-source and Realme C75x tools, `robotsTxt.ts`, `experimental/`, `audit-reports/`, unused migration `202611270001`). `.dev-access.local` is git-ignored.
+
+### 5. OPEN
+- **Owner QA** of the four improvements on DEV (https://dev.isolutionspakistan.com, credential in `.dev-access.local`) and PROD. Do not create or publish test products on PROD.
+- **Orders Delete / Trash / Restore / Permanent Delete — PENDING** (not implemented).
+- Optional: Cloudflare Access for DEV instead of Basic Auth (needs a token/dashboard with Zero Trust Access permission); Owner decision on the Firebase DEV site (kept as is).
+- Carried: 10 deferred variant hides; Spec Upload / Descriptions upload-save QA; HOLD colour aliases; delete of `202611270001`; Gaming category mapping; Android audit follow-up.
+- **Next deploy:** start from `E:\iso-export-uifour-1129-src`, never the working tree; DEV via `deploy/cloudflare-dev/wrangler.dev.jsonc`, PROD via the export's `wrangler.jsonc`.
+
+## ★★★★ 2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED — AUTHORITATIVE FOR PROD CATALOGUE DATA (its Git / deploy rows are superseded by the release section above)
 
 > For a fresh session with no conversation history. VERIFIED = checked by Claude on 2026-11-29 with read-only PROD SQL (`npx supabase@3.4.0 db query --remote=nlxfwppywxumymbjkvwt --read-only`) or Git; OWNER-REPORTED = told by the Owner. No database write, migration or deploy was made by Claude in this step.
 
