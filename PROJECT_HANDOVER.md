@@ -1,6 +1,8 @@
 # iSolutions Pakistan Website — Project Handover
 
-**Latest: 2026-11-29 RELEASE — Orders Trash / Restore / Owner-only Permanent Delete + bulk order actions LIVE on DEV + PROD** — migration `202611300001_order_trash` applied to DEV and PROD (recorded); PROD Worker `112f0ecc` (rollback `06161ff6`); DEV Worker `8cc112a0`; release commit `d155770` (8 files) pushed; release baseline `E:\iso-export-ordertrash-1129-src`. See the ★★★★★★ section below.
+**Latest: 2026-11-30 CONSOLIDATED STATUS — Mobile Phones mega menu (four-column Home Gadgets layout + responsive height) LIVE on DEV + PROD** — PROD Worker `5086835e` (rollback `112f0ecc`); DEV Worker `6f8cc896` (rollback `8cc112a0`); code commit `8bb615b` = PROD (pushed); release baseline `E:\iso-export-megamenu-1130-src`; no migration (DEV = PROD = 84 applied). Five PROD test orders: Owner-reported cleanup, VERIFIED 2 cancelled + trashed, 3 active, 0 deleted. 39 protected uncommitted entries. See the ★★★★★★★ section below — it is the complete current status.
+
+**Previous: 2026-11-29 RELEASE — Orders Trash / Restore / Owner-only Permanent Delete + bulk order actions LIVE on DEV + PROD** — migration `202611300001_order_trash` applied to DEV and PROD (recorded); PROD Worker `112f0ecc` (rollback `06161ff6`); DEV Worker `8cc112a0`; release commit `d155770` (8 files) pushed; release baseline `E:\iso-export-ordertrash-1129-src`. See the ★★★★★★ section below.
 
 **Previous: 2026-11-29 RELEASE — 4 UI improvements LIVE on DEV + PROD; DEV moved to Cloudflare** — Add Product + Bulk Publish Confirm dialogs (no typed phrases), PDP circular colour swatches, dynamic Mobile Phones brand menu (PROD: 17 brands incl. ZTE, VgoTel, Villaon, Sego, Dcode). PROD Worker `06161ff6` (rollback `99836894`); DEV = Cloudflare Worker `isolutions-pakistan-dev` `bf664c63` at https://dev.isolutionspakistan.com (Basic Auth, noindex; Firebase DEV kept, storage quota full). Git `2f9110f` = PROD (pushed). No migration. Pending: Orders Delete/Trash/Restore/Permanent Delete; Owner QA. Details in the section directly below.
 
@@ -8,7 +10,99 @@
 
 **Previous: 2026-11-29 PROD CATALOGUE CHECKPOINT (Owner STOP)** — superseded by the final checkpoint below (kept as history).
 
-## ★★★★★★ 2026-11-29 RELEASE — ORDERS TRASH / RESTORE / PERMANENT DELETE + BULK ORDER ACTIONS LIVE ON DEV + PROD — AUTHORITATIVE FOR CODE, DEPLOYS, GIT AND MIGRATIONS (supersedes the code/deploy/Git rows of the 4-UI release section below; the catalogue section stays authoritative for PROD catalogue data)
+## ★★★★★★★ 2026-11-30 CONSOLIDATED PROJECT STATUS — MOBILE PHONES MEGA MENU LIVE ON DEV + PROD — AUTHORITATIVE FOR EVERYTHING (code, deploys, Git, migrations, catalogue summary, open items, rules). Older sections below are history; where they differ, THIS section wins.
+
+> Written for a completely fresh GPT or Claude session with **no conversation history**. Labels: **VERIFIED** = checked by Claude on the date given (Git, Wrangler, read-only SQL `npx supabase@3.4.0 db query --read-only`, or build guards); **OWNER-REPORTED** = told by the Owner, not independently checked; **UNVERIFIED** = not checked by anyone yet. On 2026-11-30 Claude made no database write and no migration; only read-only SQL was run.
+
+### 0. Project and roles
+- **iSolutions Pakistan** — e-commerce storefront + Admin for mobile phones, tablets/MacBooks/gaming, mobile accessories and home gadgets (Pakistan; PKR). Stack: React + Vite + TypeScript; Supabase PostgreSQL + Auth with RLS and security-definer RPCs; Supabase Edge Functions for signed Cloudinary operations; Cloudinary media; hosting on **Cloudflare Workers** (DEV and PROD).
+- **Owner = Muhammad Junaid** (final decision-maker). **GPT** = Product Manager / Solution Architect / UX Strategist / QA Lead (reviews docs, writes Claude prompts only when the Owner asks). **Claude Code** = implementation engineer for this phase (Codex previously). See `AGENTS.md` for the standing operating agreement.
+
+### 1. Latest release — 2026-11-30 (VERIFIED)
+**Mobile Phones mega menu (desktop)** now matches the Home Gadgets mega menu:
+- Dynamic brands (unchanged loading: brands of PUBLISHED Mobile Phones via `search_public_catalog` / `fetchAllPublicCatalog`, public-taxonomy filtered, de-duplicated, configured order then A–Z, cached 30 min in `sessionStorage` `isp.mobilePhoneMenuBrands.v1`) are rendered with the same `groups` markup as Home Gadgets → **four even columns** (row-major), same typography (Manrope 16 px / 400, grey `#808080`, orange `#F0643A` hover), gaps `38px 42px`, 24 px top padding, **300 × 200 promo image right-aligned**. The redundant "Mobile Phones" heading and the old ≤7-per-column flow are removed. Links unchanged (`brand.href`).
+- **Responsive height:** Mobile Phones panel only — `height:auto; min-height:380px; max-height:calc(100vh - 150px); overflow-y:auto; overscroll-behavior:contain` (inner `min-height:308px` keeps the promo vertically centred). Long lists scroll inside the panel. The 150 px offset is an estimate of ticker + navbar height (not measured).
+- **Not changed:** Home Gadgets and every other menu (they keep the fixed 380 px), the mobile drawer (its brand list code is untouched), brand loading.
+- Files: `src/StorefrontApp.tsx` (Mobile Phones `NavbarMegaMenu` props only), `src/styles.css` (new rules scoped by `[aria-label="Mobile Phones collections"]`).
+- Checks: computed styles compared with Home Gadgets on localhost at 1440 px (identical columns, gap, font, colour, padding, promo size/alignment); no console errors. **Owner visual QA on DEV/PROD — UNVERIFIED** (no further QA requested). With PROD's 17 brands the menu shows 5 rows (fits without scroll — calculated, not viewed).
+
+### 2. Current deployments (VERIFIED 2026-11-30)
+| Target | Worker | Live version | Rollback reference |
+|---|---|---|---|
+| **DEV** https://dev.isolutionspakistan.com (Basic Auth, noindex) | `isolutions-pakistan-dev` (config `deploy/cloudflare-dev/wrangler.dev.jsonc` + `dev-worker.js`) | **`6f8cc896-db77-4902-a7a7-30fccde7cbff`** | `8cc112a0-7629-4afa-be6f-b4ec29c621f3` (Orders Trash release) |
+| **PROD** https://isolutionspakistan.com | `isolutions-pakistan-test` (config `wrangler.jsonc` in the export) | **`5086835e-714d-4fac-b66c-474ead29b654`** — entry **`index-SeG4EzSH.js`** (VERIFIED served live) | `112f0ecc-8d0d-446c-93bc-e8ca257d1b54` → `npx wrangler@4.150.0 rollback 112f0ecc-8d0d-446c-93bc-e8ca257d1b54` from `E:\iso-export-ordertrash-1129-src`. Older: `06161ff6…` (4-UI), `99836894…` (2026-11-28) |
+- **Release baseline (the ONLY source for the next deploy): `E:\iso-export-megamenu-1130-src`** = previous baseline `E:\iso-export-ordertrash-1129-src` + the two files above (`diff -rq` VERIFIED: only those two differ). `node_modules` is a junction to `E:\iso-export-s26fe-final-1124-src\node_modules` (do not delete that folder). Its `dist/` = the PROD build.
+- Build guards (VERIFIED): DEV build (`.env.local` copied in → `npm run build:dev` → removed) → `GCLOUD_PROJECT=isolutions-development-cb1ea node scripts/check-hosting-environment.mjs` OK (DEV Supabase `acwatgxkcyrdxpcljxjb`), PROD guard on DEV build exit 1. PROD build (`npm run build:prod`, `.env.production.local`, no `.env.local`) → PROD guard OK (`nlxfwppywxumymbjkvwt`), DEV guard on PROD build exit 1. The other project ref appears in each bundle only in the environment label table (`src/lib/supabaseEnvironment.ts`) — expected.
+- No migration; rollback of code needs no DB action.
+
+### 3. Hosting architecture, access protection and environment isolation
+| Item | Value |
+|---|---|
+| PROD | Cloudflare Worker `isolutions-pakistan-test` serving `isolutionspakistan.com` (`www` → root 301). Static SPA assets + robots.txt + sitemap.xml. Supabase PROD `nlxfwppywxumymbjkvwt` |
+| DEV | Cloudflare Worker `isolutions-pakistan-dev` on custom domain `dev.isolutionspakistan.com`; no workers.dev URL, no preview URLs. Supabase DEV `acwatgxkcyrdxpcljxjb` |
+| DEV access | HTTP **Basic Auth** in the Worker; secrets `DEV_ACCESS_USER` / `DEV_ACCESS_PASSWORD` (Worker secrets only); **missing secret = every request refused (fail closed)**. Credential only in the git-ignored local file `E:\iSolutions Pakistan-Website\.dev-access.local` — never print it, never put it in Git or chat. Cloudflare Access not used (token lacks scope) — optional Owner decision |
+| DEV noindex | `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` on every response + Worker robots `Disallow: /` |
+| Firebase DEV | `isolutions-development-cb1ea.web.app` kept unchanged and unused (Hosting storage quota full → deploys return 429). No deletion or plan change made — Owner decision pending |
+| Isolation | separate Worker names, domains, secrets, builds; build guards above block cross-environment deploys; DEV data is never transferred to PROD |
+| Deploy method | always from an isolated export folder (robocopy previous export excluding `node_modules dist .wrangler .firebase *.tsbuildinfo .env.local`, add node_modules junction, copy only approved files) — **never the working tree** |
+| Tools | `wrangler@4.150.0`, `supabase@3.4.0` (CLI currently linked to PROD — always pass `--remote=<ref>`; use `--read-only` for reads) |
+
+### 4. Database and migration history (VERIFIED 2026-11-30, `migration list`)
+- **PROD and DEV histories are in sync with the committed migrations: 84 applied, last `202611300001_order_trash`.** (The 2026-11-28 count "83" + `202611300001` = 84.)
+- **`supabase/migrations/202611270001_stock_list_mappings.sql`** — untracked, unused, **never applied anywhere**. **Never run plain `supabase db push`** while it exists (it would apply it). Apply any future single migration with `db query --remote=<ref> -f <file> --yes` + `migration repair --status applied <version> --remote=<ref> --yes` (each needs Owner approval for that environment). Deleting the file = Owner decision.
+- Read-only counts 2026-11-30: **PROD** — 406 products (348 published), 5 orders (2 cancelled + in Trash, 3 active), `order_deletion_log` 0, `inventory_movements` 970. **DEV** — 164 products (10 published), 9 orders (8 cancelled, 5 in Trash), deletion log 1 (an Owner QA permanent delete), 741 movements.
+
+### 5. PROD catalogue status (summary; details in the ★★★★ 2026-11-29 catalogue section below)
+- **VERIFIED 2026-11-29:** final PROD catalogue plan executed: 167/167 variant updates, 20/20 unpublishes, 15/15 new variants, **25/25 new products published (54/54 variants, incl. corrected Vivo Y32)**, **281 specifications across 36/36 products**, images present with exactly one primary on each new product, Samsung A17 4G and A17 5G kept separate, existing stock unchanged, HOLD items absent.
+- **Owner-approved exceptions:** 10 variant hides deferred (parents Draft: Samsung S26 Plus MB045/046/048/049/050, Xiaomi 17T Pro MB136, Xiaomi Note 15 Pro+ MB132, Xiaomi Poco C85 MB111/112/113); blank warranty accepted on tablets IP006–IP008 (Tab A11+ WiFi) and IP009 (Tab S10 FE WiFi) — do not "fix"; Vivo Y32 6/256 added.
+- **Images:** product images on PROD are added by the Owner through Admin (OWNER-REPORTED); the one-primary-image rule is VERIFIED for the 25 new products. Global image rule (official primary + actual secondary across all categories) — **not implemented** (pending).
+- Live PROD Mobile Phones menu (VERIFIED 2026-11-29): 17 brands — Samsung, Infinix, Oppo, Vivo, Tecno, iPhone, Xiaomi, Motorola, Honor, Nothing, Realme, itel, Dcode, Sego, VgoTel, Villaon, ZTE.
+
+### 6. All completed UI / feature work (live on DEV + PROD unless marked)
+- **2026-11-30:** Mobile Phones mega menu — four-column Home Gadgets layout + responsive auto-height (§1).
+- **2026-11-29 Orders:** Orders **Trash** (soft delete; Cancelled/Completed only, no open vendor part; hidden from dashboard, staff/vendor views, email jobs), **Restore**, Owner-only **Permanent Delete** (Trash + Cancelled + stock returned + no coupon redemption + no pending email; snapshot to append-only `order_deletion_log`; `inventory_movements` and coupon records never deleted), **Bulk actions** (Active: Cancel selected / Move selected to Trash; Trash: Restore selected / Permanently delete selected (Owner), eligible/ineligible counts, skipped reasons, per-order results, duplicate-submit latches). Migration `202611300001`. Admin (non-Owner) and Staff roles not exercised hands-on — UNVERIFIED (server checks + tests only).
+- **2026-11-29 UI:** Add Product and Catalog Bulk Publish use Cancel / Confirm dialogs (typed phrases removed); PDP circular colour swatches; dynamic Mobile Phones brands (menu + drawer).
+- **2026-11-28:** Quick Stock Edit (Catalog `?view=quick-stock`), colour dropdown + abbreviations, storage dropdown, Add Product layout, modern Shop listing layout.
+- **Earlier (live):** Checkout & Orders (server-priced `create_storefront_order`, COD + Bank Transfer, shipping: < Rs 10,000 Standard Rs 200 / Fast Rs 400; ≥ Rs 10,000 Standard free / Fast Rs 200; mobile phones Karachi-only, gadgets/accessories nationwide; any cart with a Karachi-only phone becomes Karachi-only — **locked**), Admin Orders, Spec Upload (`/admin/spec-upload`), Descriptions upload, Homepage Banner / Bundle Offers editors, PDP canvas, Cloudinary media pipeline.
+
+### 7. Owner-confirmed cleanup of the five PROD test orders
+- **OWNER-REPORTED:** the five PROD orders (accessory orders) are Owner test orders and the Owner confirmed their cleanup.
+- **VERIFIED state 2026-11-30 (read-only):** 5 orders still exist — **2 Cancelled and in Trash, 3 still Active**; **none permanently deleted** (`order_deletion_log` = 0); `inventory_movements` 968 → 970 (stock returned for the two cancellations). So the cleanup is **partially complete in the database**. To finish: Cancel the remaining 3 (stock returns automatically) → Move to Trash → Owner-only Permanently delete (optional). Claude performs none of this without explicit instruction.
+
+### 8. Git (VERIFIED 2026-11-30)
+- Branch **`feature/checkout-orders-shipping`**, pushed to `origin` (no force push). Code commit **`8bb615b`** = exactly `src/StorefrontApp.tsx` + `src/styles.css`; `git --work-tree=E:\iso-export-megamenu-1130-src diff --ignore-cr-at-eol --stat 8bb615b -- . ':!*.md'` = **empty → Git = PROD**. The docs commit containing this section sits on top. Previous: `d155770` (Orders Trash code), `7194a85` (docs), `2f9110f` (4-UI), `72ded97` (catalogue tools).
+- `master` is the main branch; no PR opened for this branch (none requested).
+
+### 9. Protected uncommitted work — 39 `git status` entries (never commit without Owner approval of that specific work)
+- **Split-file leftovers:** `src/admin/AdminApp.tsx` (undeployed `/admin/specs-images` route hunk), `scripts/androidSmartStockUpdate.test.mjs` (HOLD alias tests).
+- **HOLD:** `src/lib/stockListDelta.ts` (modified) + `src/lib/colourAliases.ts` (untracked) — colour aliases; disposition is an Owner decision.
+- `scripts/specificationBulkUpload.test.mjs` hunk.
+- **Official-source tooling:** `scripts/fetch-official-sources.mjs`, `scripts/official{BatchPreview,BatchRefinement,OwnerDecisions,SourceMapping}.test.mjs`, `src/admin/Official{BatchPreview,OwnerDecisions,SpecsImages}.tsx`, `src/lib/official{BatchPreview,ImageCandidates,OwnerDecisions,SourceMapping,SourceMappingDb,SourceReaders,SpecPreview}.ts`, `src/data/officialSourceSnapshots.json`.
+- **Realme C75x tools:** `scripts/fetch-realme-c75x-specs.mjs`, `scripts/realmeC75x{DevApply,DevImageFix,ImagePreview,SpecPreview}.test.mjs`, `src/admin/RealmeC75x{DevApply,DevImageFix,ImagePreview,SpecPreview}.tsx`, `src/lib/realmeC75x{DevApply,DevImageFix,ImagePreview,SpecPreview}.ts`, `src/data/realmeC75xOfficialSpecs.json`.
+- `src/lib/robotsTxt.ts`; `experimental/`; `audit-reports/` (never commit); `supabase/migrations/202611270001_stock_list_mappings.sql` (unused).
+- Git-ignored (never commit): `.env.local`, `.env.production.local`, `.dev-access.local`, `.claude/launch.json`, `dist/`.
+
+### 10. Permanently retired modules (never reopen, restore or re-propose)
+Android List Formatter · Android Stock Update · iPhone Stock · Gadgets Stock · Tablets & MacBooks Stock · Bulk Subcategories · Bulk Import (incl. Prepare Import Workbook) · Catalog Readiness · LiveVariantEditor · the live-source `/admin/specs-images` page (replaced by Spec Upload). Their DB RPCs remain (unused); dropping them needs a separate Owner decision. Stock is managed semi-manually in Catalog (Quick Stock Edit / Variants & Pricing); automated supplier-list processing is discontinued.
+
+### 11. Remaining genuine pending items, limitations and Owner decisions
+- **Owner QA (UNVERIFIED):** the new Mobile Phones mega menu on DEV/PROD; Orders Trash/Restore/Delete + bulk actions on PROD; 4-UI release on DEV/PROD; Spec Upload / Descriptions real upload + save; first real PROD use of Homepage Banner / Bundle Offers editors.
+- **Owner actions:** finish the five-test-order cleanup (§7); decide the 10 deferred hides.
+- **Owner decisions:** delete `202611270001`; HOLD colour-alias work; Firebase DEV site (keep / delete); optional Cloudflare Access for DEV; Gaming category mapping (PlayStation/Xbox are title-search pages); Android audit follow-up (`audit-reports/`); Variants & Pricing tidy-on-save of untouched RAM/storage; global image rule implementation.
+- **Still unauthorised:** customer accounts, card/installment gateways, promotions engine beyond current coupons, further commerce phases.
+- **Known limitations:** Mobile Phones panel max-height offset is estimated (150 px); a menu brand fallback before first open may briefly list a brand with only non-phone products; Quick Stock Edit loads ≤ 60 products; site-wide ticker makes pages 11 px wider at 1366 px; 4 pre-existing ESLint hook warnings in `StorefrontApp.tsx`; 2 pre-existing test failures (`pdpSpecifications.test.mjs:52`, `phase4.test.mjs:163`); Admin/Staff role paths of Orders Trash not exercised hands-on; zone-managed robots.txt prefix on both domains.
+
+### 12. Working rules for GPT and Claude
+- Every DB write, migration, Edge Function deploy, frontend deploy, commit and push needs **explicit Owner approval** for that action and environment; **DEV first, then PROD**; never transfer DEV test data to PROD.
+- Deploy only from an isolated export (baseline above), never the working tree; run both hosting guards on every build; record the previous Worker version as rollback before deploying.
+- Never expose or request service-role keys, DB passwords, Cloudinary secrets or the DEV access credential; `.env.local` stays untracked.
+- Do not introduce Cloudflare/OpenNext or Vercel hosting; Firebase is not a deploy target any more.
+- Preserve the Owner-approved storefront; never inherit code from an older iSolutions project; never restore retired modules; never commit HOLD/audit work.
+- The Owner performs functional QA personally; never report Owner QA as PASS until the Owner says so; label VERIFIED / OWNER-REPORTED / UNVERIFIED.
+- Update **all four** handover docs (`CLAUDE_HANDOFF.md`, `GPT_ANALYZER_HANDOFF.md`, `GPT_PROJECT_BRIEF.md`, `PROJECT_HANDOVER.md`) after every rollout; handover docs are the source of truth (memory notes are never authoritative).
+- **Fresh-session start (read-only):** `git log --oneline -3` (expect the docs commit on `8bb615b`), `git status --porcelain | wc -l` (expect **39**), `npx wrangler@4.150.0 deployments status` from `E:\iso-export-megamenu-1130-src` (expect `5086835e…`), and with `--config deploy/cloudflare-dev/wrangler.dev.jsonc` (expect `6f8cc896…`). Stop and report on any difference.
+
+## ★★★★★★ 2026-11-29 RELEASE — ORDERS TRASH / RESTORE / PERMANENT DELETE + BULK ORDER ACTIONS LIVE ON DEV + PROD — PREVIOUS RELEASE (historical; its Worker versions, Git rows, order counts and open items are superseded by the 2026-11-30 consolidated section above) (supersedes the code/deploy/Git rows of the 4-UI release section below; the catalogue section stays authoritative for PROD catalogue data)
 
 > For a fresh session with no conversation history. Owner approved the full scope in chat (DEV + PROD release, PROD migration, commit, push, docs) with no further QA. No existing order or stock row was modified by the release.
 
