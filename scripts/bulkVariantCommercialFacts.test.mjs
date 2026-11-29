@@ -179,20 +179,11 @@ test("existing explicit variants expose compact edit and retain inventory workfl
   assert.match(admin, /Delete this variant\?/);
 });
 
-test("preview reuses the matched existing product category", async () => {
-  const preview = await readFile("src/admin/BulkImport.tsx", "utf8");
-  assert.match(preview, /matchingActiveRealCategoryTaxonomy\(categories, product\.category\)/);
-  assert.match(preview, /item\.id === existing\.category_id/);
-  assert.match(preview, /realCategories = \[existingCategory\]/);
-  assert.match(preview, /"REUSE CATEGORY"/);
-});
-
 test("legacy import uses server-assigned SKUs (202609240004)", async () => {
   const migration = await readFile(
     "supabase/migrations/202609240004_legacy_bulk_import_server_sku.sql",
     "utf8",
   );
-  const bulkImport = await readFile("src/admin/BulkImport.tsx", "utf8");
   const parser = await readFile("src/lib/bulkCatalog.ts", "utf8");
   // New variants must arrive without a SKU; the old long-SKU checks and builder are gone.
   assert.match(migration, /SKU is assigned automatically; leave it blank for a new variant/);
@@ -206,9 +197,7 @@ test("legacy import uses server-assigned SKUs (202609240004)", async () => {
   assert.match(migration, /apply 202609240003_catalog_sku_sequences\.sql first/);
   // Client: no SKU generation; SKU is not a required fact; new variants send a blank SKU.
   assert.doesNotMatch(parser, /generatedVariantSku/);
-  assert.doesNotMatch(bulkImport, /generatedVariantSku/);
   assert.doesNotMatch(parser, /missing\.push\("SKU"\)/);
-  assert.match(bulkImport, /const skuResolved = match\?\.sku \?\? "";/);
 });
 
 test("Admin editor never sends a SKU and shows existing SKUs read-only", async () => {

@@ -366,13 +366,6 @@ export function serverSafeLivePatch(draft: Record<string, unknown>): Record<stri
   };
 }
 
-/** Where a live product's prices and variants are changed (existing, server-checked Stock Update pages). */
-export function liveStockUpdatePage(categorySlug: string | null, brandName: string | null): { href: string; label: string } | null {
-  if (categorySlug === "mobile-phones") return same(brandName, "Apple") ? { href: "/admin/iphone-stock-update", label: "iPhone Stock Update" } : { href: "/admin/stock-update", label: "Stock Update (Android)" };
-  if (categorySlug === "tablets" || categorySlug === "laptops") return { href: "/admin/tablet-stock-update", label: "Tablets & MacBooks Stock Update" };
-  return null;
-}
-
 // ---------------------------------------------------------------------------
 // Edit: the publish rules for a LIVE Gadget / Accessory, checked before saving
 // ---------------------------------------------------------------------------

@@ -109,7 +109,7 @@ export function summarizeDashboard(input: {
       detail: "Required before publishing",
     },
     {
-      key: "drafts", count: drafts.length, href: "/admin/catalog-readiness", tone: "neutral",
+      key: "drafts", count: drafts.length, href: "/admin/products", tone: "neutral",
       label: `${drafts.length} draft ${plural(drafts.length, "product", "products")}`,
       detail: "Not visible to customers yet",
     },

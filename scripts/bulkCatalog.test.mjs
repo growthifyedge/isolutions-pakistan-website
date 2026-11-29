@@ -9,12 +9,11 @@ import {
   requiresExplicitPricedVariant,
 } from "../src/lib/bulkCatalog.ts";
 
-const [rpc, admin, parser, media] = await Promise.all([
+const [rpc, parser, media] = await Promise.all([
   readFile(
     "supabase/migrations/202608270001_phase_4_bulk_catalog_import.sql",
     "utf8",
   ),
-  readFile("src/admin/BulkImport.tsx", "utf8"),
   readFile("src/lib/bulkCatalog.ts", "utf8"),
   readFile("src/admin/MediaManager.tsx", "utf8"),
 ]);
@@ -63,21 +62,8 @@ test("safe capacity normalization is deterministic", () => {
   assert.equal(normalizeCapacity("256GB"), "256 GB");
   assert.equal(normalizeCapacity("1 TB"), "1 TB");
 });
-test("existing product matching uses slug then exact brand plus title", () => {
-  assert.match(admin, /product\.slug[\s\S]*products\.filter/);
-  assert.match(
-    admin,
-    /normalized\(item\.title\) === normalized\(product\.title\)/,
-  );
-});
 test("existing variant matching uses exact explicit attributes, never SKU", () => {
-  assert.doesNotMatch(admin, /item\.sku === variant\.sku/);
-  assert.match(admin, /matchesVariant\(item, variant\)/);
   assert.match(rpc, /ambiguous_variant_match/);
-});
-test("ambiguous matches block apply", () => {
-  assert.match(admin, /Ambiguous product match/);
-  assert.match(admin, /disabled=\{working \|\| blocked\}/);
 });
 test("omitted inventory is preserved", () => {
   assert.match(rpc, /if \(v_variant ->> 'inventory'\) is not null then/);
@@ -93,8 +79,6 @@ test("repeated identical import reuses product and variant identities", () => {
 });
 test("Motorola G77 cannot duplicate through normalized identity matching", () => {
   // Variants match on normalized RAM / Storage / Color (plus explicit PTA/condition), not SKU.
-  assert.match(admin, /normalized\(existing\.ram_display\) === normalized\(variant\.ram\)/);
-  assert.match(admin, /normalized\(existing\.color_finish\) === normalized\(variant\.color\)/);
   assert.match(rpc, /brand_id = v_brand_id and lower\(btrim\(title\)\)/);
 });
 test("Apple MacBook Neo cannot duplicate and prices stay bigint", () => {
@@ -131,7 +115,6 @@ test("Owner and Admin receive authenticated execute permission", () =>
 test("Phase 3B media workflow remains authoritative", async () => {
   assert.match(media, /requestProductUploadSignature\(supabase, productId\)/);
   assert.match(await readFile("src/lib/productMediaUpload.ts", "utf8"), /"cloudinary-upload-signature"/);
-  assert.doesNotMatch(admin, /cloudinary|product_media/);
 });
 test("rough parser visibly marks uncertain lines for Owner review", () => {
   const uncertain = parseBulkCatalog(
@@ -192,18 +175,6 @@ Karachi only`);
   }
 });
 
-test("Parse and Preview catches failures and renders a visible error", () => {
-  assert.match(admin, /try \{/);
-  assert.match(admin, /catch \(error\)/);
-  assert.match(admin, /finally \{/);
-  assert.match(admin, /Parse and preview failed:/);
-  assert.match(
-    admin,
-    /role=\{importResult \|\| preview\.length \? "status" : "alert"\}/,
-  );
-  assert.match(admin, /type="button"/);
-});
-
 test("explicit Brand field overrides title inference and preserves the full title", () => {
   const result = parseBulkCatalog(`TEST Bulk Import Phone
 Brand: Apple
@@ -256,9 +227,6 @@ test("real Apple matching is exact, active-only, and development-isolated", () =
     ["real-apple"],
   );
   assert.equal(matchingActiveRealTaxonomy(taxonomy, "Unknown").length, 0);
-  assert.doesNotMatch(admin, /explicit Brand required/);
-  assert.match(admin, /product\.brandExplicit/);
-  assert.match(admin, /Ambiguous real brand match/);
 });
 
 test("multiple exact active real brand matches remain ambiguous", () => {
@@ -294,7 +262,6 @@ test("new product with zero input variants remains blocked", () => {
     "New Phone\nBrand: Apple\nCategory: Smartphones\nCondition: Brand New",
   ).products[0];
   assert.equal(requiresExplicitPricedVariant(false, parsed.variants), true);
-  assert.match(admin, /blocked\.push\("No explicit priced variant parsed"\)/);
 });
 
 test("default-only apply preserves existing variants, prices, and inventory", () => {
@@ -309,7 +276,6 @@ test("default-only apply preserves existing variants, prices, and inventory", ()
   assert.deepEqual(existingVariants, [
     { sku: "IP17E-256", price_minor: 19900000, inventory: 7 },
   ]);
-  assert.match(admin, /variants: product\.variants\.map/);
   assert.match(
     rpc,
     /for v_variant in select value from jsonb_array_elements\(v_product -> 'variants'\)/,

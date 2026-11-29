@@ -6,7 +6,6 @@ import {
   CircleDollarSign,
   Megaphone,
   Image,
-  ListPlus,
   LayoutDashboard,
   LockKeyhole,
   Menu,
@@ -14,11 +13,8 @@ import {
   PackageCheck,
   PackagePlus,
   Smartphone,
-  Tablet,
-  ClipboardCheck,
   FileSearch,
   FileText,
-  FolderTree,
   Plus,
   Search,
   Settings,
@@ -49,18 +45,11 @@ import { AdminDashboard } from "./AdminDashboard";
 import { MediaManager } from "./MediaManager";
 import { MediaLibrary } from "./MediaLibrary";
 import { BulkProductImages } from "./BulkProductImages";
-import { BulkImport } from "./BulkImport";
-import { StockListUpdate } from "./StockListUpdate";
-import { IphoneStockUpdate } from "./IphoneStockUpdate";
-import { GadgetStockUpdate } from "./GadgetStockUpdate";
-import { TabletStockUpdate } from "./TabletStockUpdate";
 import { SpecificationBulkUpload } from "./SpecificationBulkUpload";
 import { IphoneModelSpecs } from "./IphoneModelSpecs";
 import { PdpBackgroundSetting } from "./PdpBackgroundSetting";
 import { DescriptionBulkUpload } from "./DescriptionBulkUpload";
-import { SubcategoryAssignment } from "./SubcategoryAssignment";
 import { AddProduct } from "./AddProduct";
-import { CatalogReadiness } from "./CatalogReadiness";
 import { ContactEnquiries } from "./ContactEnquiries";
 import { BundleManager } from "./BundleManager";
 import { BannerManager } from "./BannerManager";
@@ -91,15 +80,8 @@ const nav: ReadonlyArray<NavItem> = [
 const navChildren: Readonly<Record<string, ReadonlyArray<NavItem>>> = {
   "Products & Inventory": [
     ["Catalog", "/admin/products", Boxes],
-    ["Readiness", "/admin/catalog-readiness", ClipboardCheck],
-    ["Bulk Import", "/admin/bulk-import", ListPlus],
-    ["Stock Update", "/admin/stock-update", PackageCheck],
-    ["iPhone Stock", "/admin/iphone-stock-update", Smartphone],
-    ["Gadgets Stock", "/admin/gadget-stock-update", PackageCheck],
-    ["Tablets & MacBooks", "/admin/tablet-stock-update", Tablet],
     ["Spec Upload", "/admin/spec-upload", FileSearch],
     ["Descriptions", "/admin/description-upload", FileText],
-    ["Subcategories", "/admin/subcategory-upload", FolderTree],
   ],
   Homepage: [
     ["Homepage", "/admin/homepage", Sparkles],
@@ -108,7 +90,7 @@ const navChildren: Readonly<Record<string, ReadonlyArray<NavItem>>> = {
   ],
 };
 // What the Owner sees for a tool whose page section has a shorter name.
-const navDisplayName: Readonly<Record<string, string>> = { "Stock Update": "Android Stock Update" };
+const navDisplayName: Readonly<Record<string, string>> = {};
 /** The menu option a page belongs to: its own name, or the option whose tools include it. */
 function navGroupFor(section: string): string | null {
   if (nav.some(([label]) => label === section)) return section;
@@ -724,46 +706,10 @@ export function AdminApp() {
   if (path === "/admin/login") return <Login />;
   let page: React.ReactNode = <Dashboard />;
   if (path === "/admin/products") page = <ProductList />;
-  else if (path === "/admin/bulk-import")
-    page = (
-      <AdminLayout section="Bulk Import">
-        <BulkImport />
-      </AdminLayout>
-    );
-  else if (path === "/admin/stock-update")
-    page = (
-      <AdminLayout section="Stock Update">
-        <StockListUpdate />
-      </AdminLayout>
-    );
-  else if (path === "/admin/iphone-stock-update")
-    page = (
-      <AdminLayout section="iPhone Stock">
-        <IphoneStockUpdate />
-      </AdminLayout>
-    );
-  else if (path === "/admin/tablet-stock-update")
-    page = (
-      <AdminLayout section="Tablets & MacBooks">
-        <TabletStockUpdate />
-      </AdminLayout>
-    );
-  else if (path === "/admin/gadget-stock-update")
-    page = (
-      <AdminLayout section="Gadgets Stock">
-        <GadgetStockUpdate />
-      </AdminLayout>
-    );
   else if (path === "/admin/description-upload")
     page = (
       <AdminLayout section="Descriptions">
         <DescriptionBulkUpload />
-      </AdminLayout>
-    );
-  else if (path === "/admin/subcategory-upload")
-    page = (
-      <AdminLayout section="Subcategories">
-        <SubcategoryAssignment />
       </AdminLayout>
     );
   else if (path === "/admin/spec-upload" || path === "/admin/iphone-model-specs")
@@ -771,12 +717,6 @@ export function AdminApp() {
     page = (
       <AdminLayout section="Spec Upload">
         <SpecUploadModes initial={path === "/admin/iphone-model-specs" || new URLSearchParams(location.search).get("mode") === "model" ? "model" : "single"} />
-      </AdminLayout>
-    );
-  else if (path === "/admin/catalog-readiness")
-    page = (
-      <AdminLayout section="Readiness">
-        <CatalogReadiness />
       </AdminLayout>
     );
   else if (path === "/admin/contact-enquiries")

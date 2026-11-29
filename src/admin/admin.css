@@ -2865,3 +2865,95 @@ p.bulk-images-error { padding-left: 14px; }
 .bundle-offers-preview-grid img { width:100%; height:100%; display:block; object-fit:cover; }
 .bundle-offers-preview-promo { display:block; aspect-ratio:1315/1196; overflow:hidden; border:1px solid #dde2de; border-radius:10px; background:#f7f8f7; }
 .bundle-offers-preview-promo img { width:100%; height:100%; display:block; object-fit:contain; }
+
+/* Catalog → Quick Stock Edit (a mode of the Catalog list): compact price / stock / visibility table per product. */
+.quick-stock-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.quick-stock-filters select { min-width: 180px; }
+.quick-stock-hint { color: var(--a-muted); font-size: 13px; margin: 8px 0; }
+.quick-stock-product { border: 1px solid var(--a-line); background: #fff; margin: 0 0 12px; }
+.quick-stock-product-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--a-line); background: #fafaf7; }
+.quick-stock-product-head span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--a-muted); }
+.quick-stock-product-head a { margin-left: auto; font-size: 12px; }
+.quick-stock-table td, .quick-stock-table th { padding: 5px 8px; }
+.quick-stock-table td input { width: 96px; height: 30px; }
+.quick-stock-table td input[type="checkbox"] { width: auto; height: auto; }
+.quick-stock-table tr.quick-stock-group th, .quick-stock-table tr.quick-stock-group td { background: #f4f6f3; font-size: 11px; text-transform: none; letter-spacing: 0; color: inherit; }
+.quick-stock-apply { display: inline-flex; gap: 4px; }
+.quick-stock-apply input { width: 88px !important; }
+.quick-stock-apply button { padding: 0 8px; min-height: 30px; }
+.quick-stock-table td input.is-changed { border-color: var(--a-orange); background: #fff7e8; }
+.quick-stock-table td input.is-stock-changed { border: 2px solid #2f6fb0; background: #eaf2fb; font-weight: 700; }
+.quick-stock-table td input[type="checkbox"].is-changed { outline: 2px solid var(--a-orange); }
+.quick-stock-actions { display: flex; align-items: center; gap: 8px; }
+.quick-stock-actions span { font-size: 12px; color: var(--a-muted); margin-right: auto; }
+.quick-stock-review-product + .quick-stock-review-product { margin-top: 12px; }
+
+/* Variants & Pricing: colour boxes use the catalog colour list; a colour not in the catalog is marked. */
+.variant-manager-table .variant-colour-new { display: block; font-size: 10px; color: var(--a-orange); }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Catalog → Add Product: compact, aligned layout (UI only). Every rule is scoped to .add-product.
+   Responsive auto-fill grids + min-width: 0 everywhere, so fields never overlap and nothing scrolls sideways.
+   --------------------------------------------------------------------------------------------------------------- */
+.add-product { max-width: 1180px; min-width: 0; }
+.add-product .admin-heading p { max-width: 880px; font-size: 12px; line-height: 1.6; }
+.add-product .add-product-section { margin: 14px 0; padding: 16px 18px 18px; border: 1px solid var(--a-line); background: #fff; min-width: 0; }
+.add-product .add-product-section > h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid #eceeea; font-size: 14px; letter-spacing: .01em; }
+.add-product .add-product-section > h3 > span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--a-green); color: #fff; font-size: 11px; }
+.add-product .add-product-section > h3 > small { margin-left: auto; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--a-muted); }
+.add-product .add-product-section > .stock-hint { margin: 0 0 12px; }
+
+/* Labels and controls: one size everywhere. */
+.add-product label { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4b544e; }
+.add-product label input,
+.add-product label select,
+.add-product label textarea { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid #d9dcd7; background: #fafaf7; color: var(--a-ink); font: 12.5px Arial, sans-serif; letter-spacing: 0; text-transform: none; }
+.add-product label textarea { height: auto; min-height: 64px; padding: 9px 10px; line-height: 1.5; resize: vertical; }
+.add-product label input:focus,
+.add-product label select:focus,
+.add-product label textarea:focus { outline: none; border-color: var(--a-green); background: #fff; box-shadow: 0 0 0 2px rgba(27, 40, 34, .08); }
+.add-product label small { font-size: 10.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--a-muted); overflow-wrap: anywhere; }
+.add-product fieldset:disabled label input,
+.add-product fieldset:disabled label select,
+.add-product label input:disabled,
+.add-product label select:disabled,
+.add-product label textarea:disabled { opacity: .7; cursor: not-allowed; }
+
+/* Locked category defaults: same size as other fields, clearly read-only. */
+.add-product .add-product-locked input { background: #eef1ec; border-style: dashed; color: #3d4741; font-weight: 700; cursor: default; }
+
+/* 1 · Product details */
+.add-product .add-product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px 16px; align-items: start; }
+.add-product .add-product-grid .wide { grid-column: 1 / -1; }
+
+/* 2 · Variants: one card per row, fields in an even grid, Remove in the card header. */
+.add-product .add-product-variant { min-width: 0; margin: 0 0 10px; padding: 10px 14px 14px; border: 1px solid var(--a-line); background: #fcfcfa; }
+.add-product .add-product-variant-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; margin-bottom: 8px; }
+.add-product .add-product-variant-head legend { float: left; padding: 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--a-green); }
+.add-product .add-product-variant-head .admin-secondary { min-height: 30px; padding: 0 10px; gap: 5px; font-size: 11.5px; }
+.add-product .add-product-variant-head .admin-secondary svg { width: 13px; height: 13px; }
+.add-product .add-product-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px 14px; align-items: start; }
+
+/* 3 · Specifications: Section · Name · Value · Remove on one line. */
+.add-product .add-product-spec-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(140px, 1.3fr) minmax(160px, 2fr) auto; gap: 10px 12px; align-items: end; margin-bottom: 10px; }
+.add-product .add-product-spec-row > .admin-secondary { min-height: 36px; padding: 0 10px; gap: 5px; font-size: 11.5px; }
+.add-product .add-product-spec-row > .admin-secondary svg { width: 13px; height: 13px; }
+.add-product .add-product-add-row { margin-top: 4px; }
+
+/* 4 · Create */
+.add-product .add-product-section .admin-error { margin: 0 0 10px; padding: 10px 12px 10px 28px; border: 1px solid #f1c7bb; background: #fff6f3; font-size: 12px; }
+.add-product .add-product-section ul.stock-hint { padding-left: 18px; }
+.add-product .add-product-section ul.stock-hint svg { width: 13px; height: 13px; vertical-align: -2px; color: var(--a-orange); }
+
+@media (max-width: 760px) {
+  .add-product .add-product-section { padding: 14px 12px; }
+  .add-product .add-product-spec-row { grid-template-columns: 1fr 1fr; }
+  .add-product .add-product-spec-row > label:last-of-type { grid-column: 1 / -1; }
+  .add-product .add-product-spec-row > .admin-secondary { justify-self: start; }
+}
+
+/* Storage dropdown (Add Product, Variants & Pricing): 64 GB … 1 TB + Custom (a text box appears for other capacities). */
+.storage-select { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.variant-manager-table .storage-select { flex-direction: row; gap: 4px; }
+.variant-manager-table .storage-select select { width: 96px; height: 34px; padding: 0 6px; border: 1px solid var(--a-line); font: inherit; }
+.variant-manager-table .storage-select input { width: 80px; }

@@ -7,8 +7,7 @@ import {
   unresolvedVariantFacts,
 } from "../src/lib/bulkCatalog.ts";
 
-const [admin, migration, legacyServerSku, bulkImportV2] = await Promise.all([
-  readFile("src/admin/BulkImport.tsx", "utf8"),
+const [migration, legacyServerSku, bulkImportV2] = await Promise.all([
   readFile(
     "supabase/migrations/202608270004_phase_4_default_inventory_bulk_persistence.sql",
     "utf8",
@@ -32,7 +31,6 @@ test("new variant with omitted inventory: legacy import blocks it; Excel v2 init
   assert.ok(unresolvedVariantFacts(parsed, { existingVariant: false }).includes("Inventory"));
   assert.ok(!unresolvedVariantFacts(parsed, { existingVariant: true }).includes("Inventory"));
   assert.match(legacyServerSku, /is null and nullif\(v_variant ->> 'inventory', ''\) is null then raise exception '%: Missing Inventory'/);
-  assert.match(admin, /`Stock → \$\{variant\.inventory \?\? 10\}`/);
   assert.match(bulkImportV2, /v_stock := 10;/);
 });
 
@@ -95,11 +93,6 @@ test("default inventory is an auditable +10 ledger movement", () => {
 
 test("Bulk Preview renders unresolved, preserve, and Owner-supplied labels", () => {
   // Legacy rows show the inventory intent; Excel v2 rows show the final stock.
-  assert.match(
-    admin,
-    /inventoryLabel: catalogSheet\s*\?\s*`Stock → \$\{variant\.inventory \?\? 10\}`\s*:\s*inventoryIntent\.label/,
-  );
-  assert.match(admin, /variant\.inventoryLabel/);
   assert.equal(
     bulkInventoryPreview(null, false).label.includes("unresolved"),
     true,
@@ -115,7 +108,6 @@ test("Bulk Preview renders unresolved, preserve, and Owner-supplied labels", () 
 });
 
 test("Bulk Apply persists exact price without a manual price-save step", () => {
-  assert.match(admin, /price_minor: variant\.priceMinor/);
   assert.match(migration, /\(v_variant ->> 'price_minor'\)::bigint/);
   assert.doesNotMatch(migration, /::real|double precision|numeric\s*\(/i);
 });

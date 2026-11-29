@@ -36,8 +36,3 @@ test("Mobile Accessories and Laptops & Tablets are unchanged", () => {
   assert.deepEqual([...(laptopsTablets?.filters.categories ?? [])].sort(), ["laptops", "tablets"]);
 });
 
-test("Gadgets Stock Update: new drafts need a primary image, not Condition / PTA / Warranty", () => {
-  const page = readFileSync(new URL("../src/admin/GadgetStockUpdate.tsx", import.meta.url), "utf8");
-  assert.match(page, /Created as drafts\. Add a primary image, then validate and publish when ready\. Stock starts at \$\{GADGET_NEW_PRODUCT_STOCK\}\./);
-  assert.equal(/Condition, PTA, Warranty/.test(page), false);
-});

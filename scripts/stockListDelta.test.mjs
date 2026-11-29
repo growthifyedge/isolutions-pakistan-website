@@ -414,18 +414,12 @@ test("the list is the final truth: price changes, new variants, returning varian
   assert.equal("ignoredSelections" in plan, false);
 });
 
-test("the engine, its database adapter and the UI contain no write call", () => {
-  for (const file of ["../src/lib/stockListDelta.ts", "../src/lib/stockListDeltaDb.ts", "../src/lib/stockUpdateWording.ts", "../src/admin/StockListUpdate.tsx"]) {
+test("the engine contains no write call", () => {
+  for (const file of ["../src/lib/stockListDelta.ts", "../src/lib/stockUpdateWording.ts"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(source, /\.(insert|update|upsert)\s*\(|\.rpc\s*\(/, file);
     if (!file.endsWith(".tsx")) assert.doesNotMatch(source, /\.delete\s*\(/, file);
   }
-  const ui = readFileSync(new URL("../src/admin/StockListUpdate.tsx", import.meta.url), "utf8");
-  assert.match(ui, /STEP\.update/);
-  // The button can only open a confirmation; it is off while any gate (environment, fresh check, attention rows) fails.
-  assert.match(ui, /disabled=\{Boolean\(openBlocker\) \|\| writing \|\| confirming\}/);
-  // An unreadable list never leads to a check (it would otherwise plan to hide every Android phone).
-  assert.match(ui, /if \(!parsedNow\.rows\.length\)/);
 });
 
 test("a phone whose list line has no readable price is held, never hidden", () => {
@@ -470,15 +464,6 @@ test("stock 30: a hidden item that returns is always shown AND set to 30 — it 
   const plan = buildApplyPlan(delta);
   assert.ok(plan.actions.some((a) => a.op === "show_variant" && a.variantId === green.variantId));
   assert.ok(plan.actions.some((a) => a.op === "set_stock" && a.variantId === green.variantId && a.toStock === 30));
-});
-
-test("page source: ticks are review marks only — the plan is built from the list alone and there is no Skip", () => {
-  const ui = readFileSync(new URL("../src/admin/StockListUpdate.tsx", import.meta.url), "utf8");
-  assert.match(ui, /buildPhonePlan\(delta, catalog, activeBrands\)/);
-  assert.doesNotMatch(ui, /defaultSelection|isSelectable|isHideSelectable|skip_row/);
-  assert.match(ui, /<th>Reviewed<\/th>/);
-  assert.match(ui, /as reviewed`/);
-  assert.doesNotMatch(ui, /disabled=\{!is/);
 });
 
 test("stock 30: hidden items (Will Be Hidden) only get is_active = false, never a stock change", () => {

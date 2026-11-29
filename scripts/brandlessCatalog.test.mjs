@@ -3,10 +3,9 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { parseBulkCatalog } from "../src/lib/bulkCatalog.ts";
 
-const [migration, admin, bulkImport, storefront, catalogType] = await Promise.all([
+const [migration, admin, storefront, catalogType] = await Promise.all([
   readFile("supabase/migrations/202609010002_phase_4_brandless_products.sql", "utf8"),
   readFile("src/admin/AdminCatalog.tsx", "utf8"),
-  readFile("src/admin/BulkImport.tsx", "utf8"),
   readFile("src/StorefrontApp.tsx", "utf8"),
   readFile("src/lib/catalog.ts", "utf8"),
 ]);
@@ -44,7 +43,6 @@ test("rough and CSV imports preserve an omitted brand as null intent", () => {
   const csv = parseBulkCatalog("product_title,brand,category,price_pkr\nLocal Charger,,Mobile Accessories,2500").products[0];
   assert.equal(csv.brand, "");
   assert.equal(csv.brandExplicit, false);
-  assert.match(bulkImport, /\? "CREATE BRAND"[\s\S]*: "NO BRAND"/);
 });
 
 test("explicit and ambiguous brand resolution remains canonical", () => {

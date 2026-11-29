@@ -548,22 +548,6 @@ test("SKU: a duplicate supplied SKU needs review on every row", () => {
   assert.ok(rows.every((row) => row.needsReview && row.reviewReasons.some((reason) => reason.startsWith("Duplicate SKU MB007"))));
 });
 
-test("SKU preview: matching never uses SKU; matched variant keeps its SKU; new variant shows the prefix only", () => {
-  const source = readFileSync(new URL("../src/admin/BulkImport.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  // v2 rows match with the import function's rules; legacy rows keep attribute matching.
-  assert.ok(source.includes("matchImportVariant(existing?.product_variants ?? [], {"));
-  assert.ok(source.includes("existing?.product_variants.filter((item) =>\n                  matchesVariant(item, variant),"));
-  assert.ok(!source.includes("item.sku === variant.sku"));
-  assert.ok(!source.includes("generatedVariantSku"));
-  assert.ok(source.includes('const skuResolved = match?.sku ?? "";'));
-  assert.ok(source.includes("existing SKUs are kept"));
-  assert.ok(source.includes("SKU is assigned automatically; leave SKU blank for a new variant"));
-  assert.ok(source.includes("catalogSkuPending(variant.skuPrefix)"));
-  assert.ok(source.includes("CATALOG_SKU_PREFIX_BY_CATEGORY_SLUG[effectiveCategorySlug]"));
-  // Blank for a new variant: the database assigns its SKU (v2 sends null; the v1 path was removed).
-  assert.ok(source.includes("sku: variant.skuResolved || null,"));
-});
-
 // ---------------------------------------------------------------------------
 // SIM Configuration (product_variants.sim_configuration, 202609270003)
 // ---------------------------------------------------------------------------
@@ -717,23 +701,4 @@ test("SIM preview: rows without SIM preview exactly as before (only a null SIM f
       "sku", "source", "storage", "warnings", "warranty", "warrantySource",
     ]);
   }
-});
-
-test("SIM preview + Apply: BulkImport shows the label per variant and sends it once; identity unchanged", () => {
-  const source = readFileSync(new URL("../src/admin/BulkImport.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  // Rendered in the variant row, after the used-phone facts; nothing rendered when NULL.
-  assert.ok(source.includes('{variant.simConfiguration ? ` · ${simConfigurationLabel(variant.simConfiguration)}` : ""}'));
-  // Only the import, that one render line and the one Apply payload field mention SIM Configuration.
-  assert.deepEqual(
-    source.split("\n").filter((line) => /sim_?configuration/i.test(line)).map((line) => line.trim()),
-    [
-      'import { simConfigurationLabel } from "../lib/variantFacts";',
-      "sim_configuration: variant.simConfiguration ?? null,",
-      '{variant.simConfiguration ? ` · ${simConfigurationLabel(variant.simConfiguration)}` : ""}',
-    ],
-  );
-  // The payload field sits with the other optional variant facts, sent exactly once.
-  assert.ok(source.includes("battery_cycle_count: variant.cycleCount ?? null,\n          sim_configuration: variant.simConfiguration ?? null,\n          warranty: variant.warranty,"));
-  // Not used for matching or in-batch duplicate detection.
-  assert.ok(!/matchImportVariant\([^)]*simConfiguration/s.test(source));
 });

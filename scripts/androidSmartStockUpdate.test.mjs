@@ -363,18 +363,6 @@ test("draft: the mode and the new choices survive a reload; the old 'skip_row' i
   assert.equal(back.resolutions.c, undefined);
 });
 
-test("page: safe mode by default, mode is part of the gate, preview has an action per row, colours never pre-ticked", () => {
-  const ui = readFileSync(new URL("../src/admin/StockListUpdate.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  assert.match(ui, /useState<UpdateMode>\(restored\?\.mode \?\? "listed"\)/);
-  assert.match(ui, /const gate = \{ supabaseUrl: SUPABASE_URL, buildMode: BUILD_MODE, checkIsCurrent, plan: phonePlan, mode, hideAcknowledged \};/);
-  assert.match(ui, /function changeMode\(next: UpdateMode\) \{[\s\S]*?setStamp\(null\);[\s\S]*?setHideAcknowledged\(false\);/);
-  assert.match(ui, /<option value="skip">\{PREVIEW\.actionSkip\}<\/option>/);
-  assert.match(ui, /const \[picked, setPicked\] = useState<string\[\]>\(\[\]\);/);
-  assert.match(ui, /HIDE_WARNING\.acknowledge/);
-  assert.match(ui, /hidden=\{mode === "listed"\}/);
-  assert.doesNotMatch(ui, /\.(insert|upsert|update)\s*\(|\.rpc\s*\(|from\("/);
-});
-
 // ---------- 5. PTA & condition safety (Owner-approved 2026-11-23) ----------
 
 test("PTA words: a standalone PTA / (PTA) / PTA Approved anywhere is read as PTA Approved; Non-PTA and semicolon lines unchanged", async () => {
@@ -560,11 +548,3 @@ test("the choice is saved with the list and validated on reload; mass-hide prote
   assert.match(massHideProblem(plan), /would hide 8 phones but updates only 1/);
 });
 
-test("page: PTA and Condition choices like iPhone Stock, default PTA Approved + Brand New, a change requires a new check", () => {
-  const ui = readFileSync(new URL("../src/admin/StockListUpdate.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  assert.match(ui, /useState<ListFacts>\(restored\?\.listFacts \?\? DEFAULT_LIST_FACTS\)/);
-  assert.match(ui, /<option value="not_approved">\{LIST_FACTS\.ptaOptions\.not_approved\}<\/option>/);
-  assert.match(ui, /<option value="used">\{LIST_FACTS\.conditionOptions\.used\}<\/option>/);
-  assert.match(ui, /function changeListFacts\(next: ListFacts\) \{[\s\S]*?setStamp\(null\);/);
-  assert.doesNotMatch(ui, /\.(insert|upsert|update)\s*\(|\.rpc\s*\(|from\("/);
-});

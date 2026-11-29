@@ -3,8 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { parseBulkCatalog } from "../src/lib/bulkCatalog.ts";
 
-const [adminSource, hardeningMigration] = await Promise.all([
-  readFile("src/admin/BulkImport.tsx", "utf8"),
+const [hardeningMigration] = await Promise.all([
   readFile(
     "supabase/migrations/202608270003_phase_4_bulk_import_hardening.sql",
     "utf8",
@@ -258,17 +257,8 @@ test("repeated parsing is deterministic and price-idempotent", () => {
   assert.equal(product(input).variants[0].priceMinor, 10800000);
 });
 
-test("preview proposes explicit new taxonomy and never writes", () => {
-  assert.match(adminSource, /"CREATE BRAND"/);
-  assert.match(adminSource, /"CREATE CATEGORY"/);
-  assert.match(adminSource, /No database writes performed/);
-  assert.match(adminSource, /developmentBrand/);
-});
-
 test("authorized apply preserves notes and upserts specifications idempotently", () => {
   // The v1 apply path was removed from the Admin UI; the database function itself is unchanged.
-  assert.doesNotMatch(adminSource, /rpc\("apply_catalog_bulk_import",/);
-  assert.match(adminSource, /specifications: product\.specifications\.map/);
   assert.match(hardeningMigration, /content = coalesce/);
   assert.match(
     hardeningMigration,

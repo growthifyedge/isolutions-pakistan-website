@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowUp,
   ChevronRight,
+  PackageCheck,
   Plus,
   Pencil,
   Search,
@@ -37,6 +38,8 @@ import {
 } from "../lib/variantFacts";
 import { MediaManager } from "./MediaManager";
 import { VariantManager } from "./VariantManager";
+import { QuickStockEdit } from "./QuickStockEdit";
+import { usesStorageChoices } from "../lib/storageChoices";
 
 /** The previous variant tools: shown as before for a new / development product, folded under the new table otherwise. */
 function LegacyVariantTools({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
@@ -54,7 +57,7 @@ import { isDraft, pruneSelection, selectAllDrafts, toggleSelection } from "../li
 import { CatalogBulkPublish } from "./CatalogBulkPublish";
 import { productDescriptionPatch, type ProductDescriptionFields } from "../lib/productDescriptionEdit";
 import { subcategoryEditBlocker, subcategoryOptionsFor, subcategoryPatch, type SubcategoryRow } from "../lib/productSubcategoryEdit";
-import { checkSpecEdit, isManualCategory, liveProductProblems, liveStockUpdatePage, safeProductPatch, serverSafeLivePatch, stockMovementTo, variantIdentity as variantKey, withVariant, type LiveProductState } from "../lib/manualProduct";
+import { checkSpecEdit, isManualCategory, liveProductProblems, safeProductPatch, serverSafeLivePatch, stockMovementTo, variantIdentity as variantKey, withVariant, type LiveProductState } from "../lib/manualProduct";
 
 type Option = {
   id: string;
@@ -181,6 +184,16 @@ export function Phase4ProductList() {
   const [error, setError] = useState("");
   // Draft products ticked for Bulk publish (ids; across categories).
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Quick Stock Edit: a mode of this Catalog page (kept in the address as ?view=quick-stock), not a separate page.
+  const [quickStock, setQuickStock] = useState(() => new URLSearchParams(location.search).get("view") === "quick-stock");
+  const toggleQuickStock = () => {
+    const next = !quickStock;
+    const params = new URLSearchParams(location.search);
+    if (next) params.set("view", "quick-stock");
+    else params.delete("view");
+    history.replaceState(history.state, "", `${location.pathname}${params.size ? `?${params}` : ""}`);
+    setQuickStock(next);
+  };
   const loadProducts = useCallback(async () => {
     if (!supabase) {
       setError("Supabase is not configured.");
@@ -255,6 +268,9 @@ export function Phase4ProductList() {
           </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <button type="button" className={quickStock ? "admin-primary" : "admin-secondary"} aria-pressed={quickStock} onClick={toggleQuickStock}>
+            <PackageCheck /> {quickStock ? "Back to product list" : "Quick Stock Edit"}
+          </button>
           <a href="/admin/products/add" className="admin-primary">
             <Plus /> Add Gadget / Accessory
           </a>
@@ -263,6 +279,10 @@ export function Phase4ProductList() {
           </a>
         </div>
       </div>
+      {quickStock ? (
+        <QuickStockEdit />
+      ) : (
+      <>
       <div className="catalog-tools">
         <div>
           <Search />
@@ -403,6 +423,8 @@ export function Phase4ProductList() {
       <div className="table-foot">
         {shown.length} records · Development records remain public-invisible
       </div>
+      </>
+      )}
     </>
   );
 }
@@ -711,14 +733,13 @@ export function Phase4ProductEditor() {
   const phoneOnly = manualMode ? { display: "none" } : undefined;
   // Every other category (Android, iPhones, Tablets, MacBooks): a LIVE product only accepts edits the server's publish
   // rules never read (description, SEO, homepage placement, specifications, stock, recommendations). Prices, variants and
-  // commercial facts change through the existing server-checked Stock Update pages, so no edit here can break it.
+  // commercial facts change through the server-checked Variants & Pricing table, so no edit here can break it.
   const serverSafeLive = Boolean(productId) && !manualMode && draft.publication_status === "published";
-  const stockPage = liveStockUpdatePage(loadedCategorySlug, brands.find((item) => item.id === draft.brand_id)?.name ?? null);
   // Every saved real product (draft or published, any category): the fully editable variant table, saved by ONE
   // Owner-only, server-checked call (apply_product_variant_edits). For a draft or a Gadget / Accessory the previous
   // tools (battery, SIM, grade, delete, commercial defaults) stay available below, folded; a live phone shows none.
   const variantManagerOn = Boolean(productId) && draft.data_class === "real";
-  const serverSafeMessage = `This product is live. Prices, variants, PTA, condition, warranty and delivery are changed in ${stockPage ? stockPage.label : "the Stock Update page"}, which checks every change on the server. Here you can edit the description, SEO, homepage placement, specifications, stock and images.`;
+  const serverSafeMessage = `This product is live. Prices, variants, PTA, condition, warranty and delivery are changed in the Variants & Pricing table, which checks every change on the server. Here you can edit the description, SEO, homepage placement, specifications, stock and images.`;
   const liveProblemsAfter = async (
     change: (state: LiveProductState) => LiveProductState,
     title: string = draft.title,
@@ -1731,7 +1752,7 @@ export function Phase4ProductEditor() {
                 </p>
               </div>
               {variantManagerOn && productId && (
-                <VariantManager productId={productId} published={draft.publication_status === "published"} mobilePhone={loadedCategorySlug === "mobile-phones"} onSaved={() => void load()} />
+                <VariantManager productId={productId} published={draft.publication_status === "published"} mobilePhone={loadedCategorySlug === "mobile-phones"} storageChoices={usesStorageChoices(loadedCategorySlug)} onSaved={() => void load()} />
               )}
               {variantManagerOn && serverSafeLive ? null : (
               <LegacyVariantTools collapsed={variantManagerOn}>
@@ -1739,10 +1760,9 @@ export function Phase4ProductEditor() {
                 <div className="validation-callout">
                   <ShieldCheck />
                   <div>
-                    <strong>Live product — variants are changed on the server-checked Stock Update page</strong>
+                    <strong>Live product — variants are changed in the server-checked Variants &amp; Pricing table</strong>
                     <p>
-                      {serverSafeMessage}{" "}
-                      {stockPage && <a href={stockPage.href}>Open {stockPage.label}</a>}
+                      {serverSafeMessage}
                     </p>
                   </div>
                 </div>

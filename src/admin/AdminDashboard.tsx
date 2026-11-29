@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Image,
-  ListPlus,
   Plus,
   RefreshCw,
   ShoppingBag,
@@ -110,7 +109,7 @@ export function AdminDashboard() {
   const summary = data?.summary;
   const kpis: Kpi[] = [
     { label: "Published products", value: summary?.publishedProducts, note: "Live on the storefront", href: "/admin/products" },
-    { label: "Draft products", value: summary?.draftProducts, note: "Not visible to customers", href: "/admin/catalog-readiness" },
+    { label: "Draft products", value: summary?.draftProducts, note: "Not visible to customers", href: "/admin/products" },
     { label: "Low stock", value: summary?.lowStockVariants, note: `Live variants with ${LOW_STOCK_MAX_UNITS} or fewer units`, href: "/admin/products", tone: summary?.lowStockVariants ? "alert" : undefined },
     { label: "Out of stock", value: summary?.outOfStockVariants, note: "Live variants with no units", href: "/admin/products", tone: summary?.outOfStockVariants ? "alert" : undefined },
     { label: "Orders today", value: summary?.ordersToday, note: "Placed since midnight", href: "/admin/orders" },
@@ -240,7 +239,6 @@ export function AdminDashboard() {
             <span className="admin-kicker">QUICK ACTIONS</span>
             <div>
               <a href="/admin/products/new"><Plus aria-hidden="true" /> Add product</a>
-              <a href="/admin/bulk-import"><ListPlus aria-hidden="true" /> Bulk import</a>
               <a href="/admin/orders"><ShoppingBag aria-hidden="true" /> Manage orders</a>
               <a href="/admin/media"><Image aria-hidden="true" /> Media library</a>
             </div>

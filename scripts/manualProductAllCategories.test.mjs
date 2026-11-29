@@ -5,7 +5,6 @@ import {
   SERVER_SAFE_LIVE_COLUMNS,
   checkManualProduct,
   emptyManualVariant,
-  liveStockUpdatePage,
   runManualCreate,
   serverSafeLivePatch,
 } from "../src/lib/manualProduct.ts";
@@ -137,14 +136,6 @@ test("Server-safe live edits: only columns the publish validator never reads (ch
   assert.deepEqual(Object.keys(patch).sort(), [...SERVER_SAFE_LIVE_COLUMNS].sort());
   assert.equal(patch.content, "A");
   assert.equal(patch.seo_title, null);
-});
-
-test("Live prices / variants go to the existing server-checked Stock Update page of the category", () => {
-  assert.deepEqual(liveStockUpdatePage("mobile-phones", "Samsung"), { href: "/admin/stock-update", label: "Stock Update (Android)" });
-  assert.equal(liveStockUpdatePage("mobile-phones", "Apple").href, "/admin/iphone-stock-update");
-  assert.equal(liveStockUpdatePage("tablets", "Samsung").href, "/admin/tablet-stock-update");
-  assert.equal(liveStockUpdatePage("laptops", "Apple").href, "/admin/tablet-stock-update");
-  assert.equal(liveStockUpdatePage("gadgets", null), null);
 });
 
 test("Editor wiring: live phones / tablets / MacBooks never send validator columns and refuse variant writes; Gadgets unchanged", () => {

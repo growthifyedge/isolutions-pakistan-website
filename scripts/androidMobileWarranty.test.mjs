@@ -19,7 +19,6 @@ import {
   validateCatalogSheet,
 } from "../src/lib/catalogWorkbook.ts";
 import { ANDROID_MOBILE_WARRANTY_SOURCE } from "../src/lib/bulkCatalog.ts";
-import { resolveImportWarranty } from "../src/lib/catalogImport.ts";
 import { createCatalogTestDatabase, signInAsOwner } from "./support/catalogTestDatabase.mjs";
 
 const reference = {
@@ -97,27 +96,6 @@ test("explicit Official / Non / 2 Year / other warranties are preserved", () => 
   assert.deepEqual(warrantyOf("Samsung A16 6/128 Black; 42500; 6 Months Warranty"), [["6 Months Warranty", "Owner supplied explicitly"]]);
 });
 
-test("preview resolution: the auto-default never replaces a stored warranty; explicit always wins", () => {
-  const auto = { warranty: "1 Year", source: ANDROID_MOBILE_WARRANTY_SOURCE };
-  const explicit = { warranty: "Official Warranty", source: "Owner supplied explicitly" };
-  const blank = { warranty: null, source: "unresolved" };
-  // Nothing stored: the auto-default is saved.
-  assert.deepEqual(resolveImportWarranty(auto, {}), auto);
-  assert.deepEqual(resolveImportWarranty(auto, { productDefault: " ", variantOverride: "" }), auto);
-  // Replace Existing: a matched variant keeps its stored explicit warranty.
-  assert.deepEqual(resolveImportWarranty(auto, { variantOverride: "Non Warranty" }),
-    { warranty: "Non Warranty", source: "Owner supplied explicitly" });
-  // An existing product default is inherited instead of being shadowed by "1 Year".
-  assert.deepEqual(resolveImportWarranty(auto, { productDefault: "2 Year Warranty" }),
-    { warranty: "2 Year Warranty", source: "inherited from product" });
-  // Explicit incoming warranty updates the stored one.
-  assert.deepEqual(resolveImportWarranty(explicit, { variantOverride: "1 Year", productDefault: "Non Warranty" }), explicit);
-  // Blank keeps preserving the stored value (unchanged rule).
-  assert.deepEqual(resolveImportWarranty(blank, { variantOverride: "3 Months" }),
-    { warranty: "3 Months", source: "Owner supplied explicitly" });
-  assert.deepEqual(resolveImportWarranty(blank, {}), blank);
-});
-
 // ---------------------------------------------------------------------------
 // apply_catalog_bulk_import_v2 (replayed migrations)
 // ---------------------------------------------------------------------------
@@ -139,33 +117,6 @@ const storedWarranties = async (db, title) =>
   (await db.query(`select v.color_finish, v.warranty_override from public.product_variants v
     join public.products p on p.id = v.product_id where p.title = $1 order by v.color_finish`, [title])).rows
     .map((row) => [row.color_finish, row.warranty_override]);
-
-test("Create persists 1 Year; Replace keeps a stored explicit warranty; explicit Replace updates", async () => {
-  const db = await createCatalogTestDatabase();
-  await signInAsOwner(db);
-  const [previewVariant] = variantsOf(wholesalePreview("🔵 ✨ Samsung ✨\nA16 8/256 black @ 55000"));
-  await apply(db, [rpcProduct({ variants: [
-    rpcVariant({ warranty: previewVariant.warranty }),
-    rpcVariant({ color: "Blue", warranty: "Official Warranty" }),
-  ] })]);
-  assert.deepEqual(await storedWarranties(db, "Samsung A16"), [["Black", "1 Year"], ["Blue", "Official Warranty"]]);
-
-  // Replace Existing from a list without a warranty: the preview resolves the auto-default
-  // against what is stored, so "Official Warranty" is sent back unchanged.
-  const stored = Object.fromEntries((await storedWarranties(db, "Samsung A16")));
-  const send = (color) => resolveImportWarranty(
-    { warranty: "1 Year", source: ANDROID_MOBILE_WARRANTY_SOURCE }, { variantOverride: stored[color] }).warranty;
-  await apply(db, [rpcProduct({ action: "Replace Existing", variants: [
-    rpcVariant({ warranty: send("Black") }), rpcVariant({ color: "Blue", warranty: send("Blue") }),
-  ] })]);
-  assert.deepEqual(await storedWarranties(db, "Samsung A16"), [["Black", "1 Year"], ["Blue", "Official Warranty"]]);
-
-  // An explicit incoming warranty updates the stored one.
-  await apply(db, [rpcProduct({ action: "Replace Existing", variants: [
-    rpcVariant({ warranty: "2 Year Warranty" }), rpcVariant({ color: "Blue", warranty: null }),
-  ] })]);
-  assert.deepEqual(await storedWarranties(db, "Samsung A16"), [["Black", "2 Year Warranty"], ["Blue", "Official Warranty"]]);
-});
 
 // ---------------------------------------------------------------------------
 // 202610010001_android_mobile_warranty_backfill.sql

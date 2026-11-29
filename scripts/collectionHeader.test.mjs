@@ -21,12 +21,18 @@ test("iPhone New / Used tabs stay on the collection page", () => {
   assert.match(collectionSource, /href="\/collections\/mobile-phones\/iphone\/used"/);
 });
 
-test("Mobile Phones brand pages swap the Shop hero for the white header; general Shop keeps its hero", () => {
-  assert.match(shopSource, /params\.get\("category"\) === MOBILE_PHONES_CATEGORY_SLUG && Boolean\(params\.get\("brand"\)\)/);
-  assert.match(shopSource, /mobileBrandPage \? \(\s*<CollectionHeader/);
-  assert.match(shopSource, /className="shop-hero container"/);
+test("every Shop address (Shop By Brands, category, search, price) uses the modern white header; the black hero is gone", () => {
+  assert.match(shopSource, /<div className="shop-page shop-page-brand">\s*<CollectionHeader breadcrumbs=\{shopBreadcrumbs\} title=\{shopTitle\}/);
+  assert.doesNotMatch(shopSource, /shop-hero|THE COLLECTION|mobileBrandPage/);
+  // Mobile Phones brand pages keep their approved title and breadcrumb.
   assert.match(shopSource, /`\$\{singleMobileBrand\} Phones`/);
   assert.match(shopSource, /\{ label: "Mobile Phones", href: "\/collections\/mobile-phones" \}, \{ label: singleMobileBrand \}/);
+  // A brand alone (/shop?brand=realme) is titled by the brand; a category by its name; otherwise search or Shop.
+  assert.match(shopSource, /: singleBrand \?\? singleCategory \?\? \(filters\.search \? `Results for “\$\{filters\.search\}”` : "Shop"\);/);
+  // URL filters are still read on load: brand, category, search and price.
+  for (const key of ["q", "category", "brand", "priceMin", "priceMax"]) assert.match(shopSource, new RegExp(`params\\.get\\("${key}"\\)`));
+  // The Deals page is a collection page and is not changed.
+  assert.doesNotMatch(collectionSource, /shopTitle|shopBreadcrumbs/);
 });
 
 test("the shared header shows a breadcrumb, the title and the product count", () => {

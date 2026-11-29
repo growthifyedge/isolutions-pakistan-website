@@ -8,13 +8,11 @@ import {
 } from "../src/lib/bulkCatalog.ts";
 import { DEFAULT_IMPORT_STOCK } from "../src/lib/catalogSheet.ts";
 
-const [bulk, readiness, app, overview] = await Promise.all([
-  readFile("src/admin/BulkImport.tsx", "utf8"),
+const [readiness, overview] = await Promise.all([
   readFile(
     "supabase/migrations/202608280001_phase_4_product_default_consistency.sql",
     "utf8",
   ),
-  readFile("src/admin/CatalogReadiness.tsx", "utf8"),
   readFile("src/admin/AdminCatalog.tsx", "utf8"),
 ]);
 const base = () =>
@@ -39,10 +37,6 @@ test("new product preview promotes selected batch defaults", () => {
   assert.equal(product.defaultConditionSource, "batch default");
   assert.equal(product.defaultDeliveryScope, "karachi_only");
   assert.equal(product.defaultDeliverySource, "batch default");
-});
-test("preview displays effective default values and their sources", () => {
-  assert.match(bulk, /product\.defaultConditionSource/);
-  assert.match(bulk, /product\.defaultDeliverySource/);
 });
 test("batch delivery inheritance", () =>
   assert.equal(
@@ -96,8 +90,6 @@ test("missing values remain unresolved", () =>
     })[0].variants[0].condition,
     "unknown",
   ));
-test("existing product bulk update is identity-matched", () =>
-  assert.match(bulk, /"UPDATE PRODUCT"/));
 test("one apply persists inherited defaults", () =>
   assert.match(
     readiness,
@@ -158,8 +150,3 @@ test("anonymous and non-admin mutation remains blocked", () =>
     readiness,
     /is_catalog_admin\(\)[\s\S]*catalog_admin_required[\s\S]*grant execute on function public\.apply_catalog_bulk_import\(jsonb\) to authenticated/,
   ));
-test("readiness UI is read-only and routed", () => {
-  assert.match(app, /never\s+publishes products/);
-  // Batch defaults belonged to the removed v1 rough-text/CSV import; Bulk Import is Excel Create-only.
-  assert.doesNotMatch(bulk, /Batch defaults/);
-});

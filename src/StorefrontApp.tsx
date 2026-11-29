@@ -2808,11 +2808,6 @@ function CollectionHeader({
 
 function Shop({ taxonomy }: { taxonomy: Taxonomy }) {
   const params = new URLSearchParams(location.search);
-  // A Mobile Phones brand page (/shop?brand=<slug>&category=mobile-phones) uses the white collection header instead of
-  // the Shop hero. Decided from the address the page opened with, so changing filters does not swap the header.
-  const [mobileBrandPage] = useState(
-    () => params.get("category") === MOBILE_PHONES_CATEGORY_SLUG && Boolean(params.get("brand")),
-  );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<ShopState>({
     search: params.get("q") ?? undefined,
@@ -2863,38 +2858,29 @@ function Shop({ taxonomy }: { taxonomy: Taxonomy }) {
     filters.categories[0] === MOBILE_PHONES_CATEGORY_SLUG
       ? brandDisplayName(filters.brands[0], taxonomy.brands)
       : null;
+  // Every /shop address (Shop By Brands, categories, search, price ranges) uses the modern white collection header.
+  const singleBrand = filters.brands.length === 1 ? brandDisplayName(filters.brands[0], taxonomy.brands) : null;
+  const singleCategory =
+    filters.categories.length === 1
+      ? taxonomy.categories.find((category) => category.slug === filters.categories[0])?.name ??
+        (filters.categories[0] === MOBILE_PHONES_CATEGORY_SLUG ? "Mobile Phones" : null)
+      : null;
+  const shopTitle = singleMobileBrand
+    ? `${singleMobileBrand} Phones`
+    : singleBrand && singleCategory
+      ? `${singleBrand} ${singleCategory}`
+      : singleBrand ?? singleCategory ?? (filters.search ? `Results for “${filters.search}”` : "Shop");
+  const shopBreadcrumbs = singleMobileBrand
+    ? [{ label: "Home", href: "/" }, { label: "Mobile Phones", href: "/collections/mobile-phones" }, { label: singleMobileBrand }]
+    : shopTitle === "Shop"
+      ? [{ label: "Home", href: "/" }, { label: "Shop" }]
+      : [{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: shopTitle }];
   return (
     <Layout taxonomy={taxonomy}>
-      <div className={mobileBrandPage ? "shop-page shop-page-brand" : "shop-page"}>
-        {mobileBrandPage ? (
-          <CollectionHeader
-            breadcrumbs={[
-              { label: "Home", href: "/" },
-              ...(singleMobileBrand
-                ? [{ label: "Mobile Phones", href: "/collections/mobile-phones" }, { label: singleMobileBrand }]
-                : [{ label: "Mobile Phones" }]),
-            ]}
-            title={singleMobileBrand ? `${singleMobileBrand} Phones` : "Mobile Phones"}
-            loading={loading}
-            count={products.length}
-          />
-        ) : (
-          <section className="shop-hero container">
-            <div>
-              <span className="eyebrow">ISOLUTIONS / THE COLLECTION</span>
-              <h1>Shop.</h1>
-            </div>
-            <div className="shop-hero-copy">
-              <p>Premium phones, laptops and personal technology—carefully selected and clearly presented.</p>
-              <span>Verified products, ready to explore</span>
-            </div>
-          </section>
-        )}
+      <div className="shop-page shop-page-brand">
+        <CollectionHeader breadcrumbs={shopBreadcrumbs} title={shopTitle} loading={loading} count={products.length} />
         <div className="shop-results-bar container">
           <div>
-            {!mobileBrandPage && (
-              <strong>{loading ? "Loading collection" : `${products.length} product${products.length === 1 ? "" : "s"}`}</strong>
-            )}
             <span>{activeFilterCount ? `${activeFilterCount} active filter${activeFilterCount === 1 ? "" : "s"}` : "Showing the complete collection"}</span>
           </div>
           <button className="filter-trigger" onClick={() => setFiltersOpen(true)}>

@@ -4,6 +4,7 @@ import { supabase, supabaseEnvironmentLabel } from "../lib/supabase";
 import { commercialWriteTarget } from "../lib/commercialDefaults";
 import { loadAddProductContext, manualCreateDbDeps } from "../lib/manualProductDb";
 import { CONDITION_GRADES, SIM_CONFIGURATIONS, conditionLabel, ptaLabel } from "../lib/variantFacts";
+import { StorageSelect } from "./StorageSelect";
 import {
   IPHONE_NEW_WARRANTIES,
   KIND_PROFILES,
@@ -26,11 +27,10 @@ const PROD = target.environment === "production";
 const CONFIRM_PHRASE = "CREATE PRODUCT";
 
 const emptyInput = (): ManualProductInput => ({ category: "", title: "", brandName: "", content: "", shortDescription: "", productCondition: "", connectivity: "", variants: [emptyManualVariant()], specs: [] });
-const row = { display: "grid", gap: "8px", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", alignItems: "end" } as const;
 const fixed = (rule: unknown) => (rule && typeof rule === "object" && "fixed" in (rule as object) ? (rule as { fixed: string }).fixed : null);
 const groups = [...new Set(KIND_PROFILES.map((profile) => profile.group))];
 const Locked = ({ label, value }: { label: string; value: string }) => (
-  <label>
+  <label className="add-product-locked">
     {label}
     <input value={value} readOnly aria-readonly="true" />
     <small>Set by the category rule</small>
@@ -196,9 +196,9 @@ export function AddProduct() {
         </div>
       </div>
 
-      <div className="spec-upload-step">
-        <h3>1 · Product</h3>
-        <div className="form-grid">
+      <div className="spec-upload-step add-product-section">
+        <h3><span>1</span> Product details</h3>
+        <div className="add-product-grid">
           <label>
             What are you adding?
             <select value={input.category} disabled={locked} onChange={(event) => set({ category: event.target.value as ManualProductInput["category"] })}>
@@ -257,8 +257,8 @@ export function AddProduct() {
         </div>
       </div>
 
-      <div className="spec-upload-step">
-        <h3>2 · Variants</h3>
+      <div className="spec-upload-step add-product-section">
+        <h3><span>2</span> Variants <small>{input.variants.length} row{input.variants.length === 1 ? "" : "s"}</small></h3>
         <p className="stock-hint">
           One row per {profile?.storage ? "storage / colour" : "colour"}. SKUs are assigned automatically.
           {profile && !isGadgetLike && " Delivery is Karachi only for this category."}
@@ -270,11 +270,18 @@ export function AddProduct() {
           </div>
         )}
         {input.variants.map((variant, index) => (
-          <fieldset key={index} className="add-product-variant" style={{ border: "1px solid var(--admin-line, #ddd)", borderRadius: 10, padding: 12, marginTop: 10 }} disabled={locked}>
-            <legend>Variant {index + 1}</legend>
-            <div style={row}>
+          <fieldset key={index} className="add-product-variant" disabled={locked}>
+            <div className="add-product-variant-head">
+              <legend>Variant {index + 1}</legend>
+              {input.variants.length > 1 && (
+                <button type="button" className="admin-secondary" onClick={() => set({ variants: input.variants.filter((_, at) => at !== index) })} aria-label={`Remove variant ${index + 1}`}>
+                  <Trash2 /> Remove
+                </button>
+              )}
+            </div>
+            <div className="add-product-fields">
               {profile?.ram && <label>RAM<input value={variant.ram ?? ""} onChange={(event) => setVariant(index, { ram: event.target.value })} placeholder="Optional, e.g. 8 GB" /></label>}
-              {profile?.storage && <label>Storage<input value={variant.storage ?? ""} onChange={(event) => setVariant(index, { storage: event.target.value })} placeholder="e.g. 256 GB" /></label>}
+              {profile?.storage && <label>Storage<StorageSelect label={`Storage of variant ${index + 1}`} value={variant.storage ?? ""} onChange={(storage) => setVariant(index, { storage })} /></label>}
               <label>Colour<input value={variant.color} onChange={(event) => setVariant(index, { color: event.target.value })} placeholder="Optional" /></label>
               <label>Price PKR<input inputMode="decimal" value={variant.price} onChange={(event) => setVariant(index, { price: event.target.value })} /></label>
               <label>Compare-at PKR<input inputMode="decimal" value={variant.compareAt} onChange={(event) => setVariant(index, { compareAt: event.target.value })} placeholder="Optional" /></label>
@@ -316,24 +323,19 @@ export function AddProduct() {
                   <label>Cycle count<input inputMode="numeric" value={variant.cycleCount ?? ""} onChange={(event) => setVariant(index, { cycleCount: event.target.value })} placeholder="Optional" /></label>
                 </>
               )}
-              {input.variants.length > 1 && (
-                <button type="button" className="admin-secondary" onClick={() => set({ variants: input.variants.filter((_, at) => at !== index) })} aria-label={`Remove variant ${index + 1}`}>
-                  <Trash2 /> Remove
-                </button>
-              )}
             </div>
           </fieldset>
         ))}
-        <div className="spec-upload-actions" style={{ marginTop: 10 }}>
+        <div className="spec-upload-actions add-product-add-row">
           <button type="button" disabled={locked} onClick={() => set({ variants: [...input.variants, emptyManualVariant()] })}><Plus /> Add another variant</button>
         </div>
       </div>
 
-      <div className="spec-upload-step">
-        <h3>3 · Technical specifications (optional)</h3>
+      <div className="spec-upload-step add-product-section">
+        <h3><span>3</span> Technical specifications <small>optional</small></h3>
         <p className="stock-hint">Only verified facts. Leave out anything unknown. More can be added later in the editor or with Spec Upload.</p>
         {input.specs.map((spec, index) => (
-          <div key={index} style={{ ...row, marginTop: 8 }}>
+          <div key={index} className="add-product-spec-row">
             <label>
               Section
               <select value={spec.section} disabled={locked} onChange={(event) => setSpec(index, { section: event.target.value })}>
@@ -348,13 +350,13 @@ export function AddProduct() {
             </button>
           </div>
         ))}
-        <div className="spec-upload-actions" style={{ marginTop: 10 }}>
+        <div className="spec-upload-actions add-product-add-row">
           <button type="button" disabled={locked} onClick={() => set({ specs: [...input.specs, { section: "", label: "", value: "" }] })}><Plus /> Add specification</button>
         </div>
       </div>
 
-      <div className="spec-upload-step">
-        <h3>4 · Create product (Draft)</h3>
+      <div className="spec-upload-step add-product-section">
+        <h3><span>4</span> Create product <small>saved as Draft</small></h3>
         {(showErrors || check.errors.length <= 3) && check.errors.length > 0 && !result?.productId && (
           <ul className="admin-error" aria-label="Problems to fix">
             {check.errors.map((message) => <li key={message}>{message}</li>)}

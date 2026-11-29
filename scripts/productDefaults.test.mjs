@@ -3,13 +3,12 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { parseBulkCatalog } from "../src/lib/bulkCatalog.ts";
 
-const [migration, admin, bulk, phase4] = await Promise.all([
+const [migration, admin, phase4] = await Promise.all([
   readFile(
     "supabase/migrations/202608270002_phase_4_product_defaults_inheritance.sql",
     "utf8",
   ),
   readFile("src/admin/AdminCatalog.tsx", "utf8"),
-  readFile("src/admin/BulkImport.tsx", "utf8"),
   readFile("supabase/migrations/202608250001_phase_4_real_catalog.sql", "utf8"),
 ]);
 
@@ -23,7 +22,6 @@ Karachi only
 test("product-level delivery persists during bulk create and update", () => {
   assert.equal(inherited.defaultDeliveryScope, "karachi_only");
   // v2 carries the inherited product delivery on every variant.
-  assert.match(bulk, /delivery_scope: variant\.deliveryScope/);
   assert.match(migration, /default_delivery_scope = coalesce/);
 });
 test("product delivery inherits when variant delivery is omitted", () =>
@@ -88,10 +86,6 @@ test("missing PTA remains unresolved", () =>
       .products[0].variants[0].ptaStatus,
     "unknown",
   ));
-test("Bulk Preview identifies product inheritance visibly", () => {
-  assert.match(bulk, /variant\.ptaSource/);
-  assert.match(bulk, /variant\.deliverySource/);
-});
 test("repeated imports preserve inherited values idempotently", () => {
   assert.match(migration, /action' = 'UNCHANGED'/);
   assert.match(migration, /skipped_unchanged/);

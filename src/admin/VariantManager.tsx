@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
@@ -17,7 +17,9 @@ import {
   type EditorVariant,
   type RowInput,
 } from "../lib/variantEditor";
-import { VariantSaveError, readEditorVariants, readIsOwner, saveVariantEdits } from "../lib/variantEditorDb";
+import { VariantSaveError, readCatalogColourNames, readEditorVariants, readIsOwner, saveVariantEdits } from "../lib/variantEditorDb";
+import { colourOptions, isNewColour, standardColour, standardiseEditedColours } from "../lib/colourChoices";
+import { StorageSelect } from "./StorageSelect";
 
 const BUILD_MODE: string = import.meta.env.MODE;
 const SUPABASE_URL: string | undefined = import.meta.env.VITE_SUPABASE_URL;
@@ -29,7 +31,7 @@ const NEW_LABEL: Record<string, string> = { ram_display: "RAM", storage_display:
  * server-checked, all-or-nothing save (apply_product_variant_edits). Works for draft and published products; a
  * published product stays published and can never be left unpublishable.
  */
-export function VariantManager({ productId, published, mobilePhone, onSaved }: { productId: string; published: boolean; mobilePhone: boolean; onSaved: () => void }) {
+export function VariantManager({ productId, published, mobilePhone, storageChoices = false, onSaved }: { productId: string; published: boolean; mobilePhone: boolean; /** Storage as a dropdown (phones, tablets, laptops). */ storageChoices?: boolean; onSaved: () => void }) {
   const [variants, setVariants] = useState<EditorVariant[] | null>(null);
   const [rows, setRows] = useState<Record<string, RowInput>>({});
   const [newRows, setNewRows] = useState<RowInput[]>([]);
@@ -39,6 +41,11 @@ export function VariantManager({ productId, published, mobilePhone, onSaved }: {
   const [owner, setOwner] = useState<boolean | null>(null);
   const [loadError, setLoadError] = useState("");
   const [result, setResult] = useState<{ ok: boolean; text: string; details: string[] } | null>(null);
+  // Colour names already in the catalog (searchable list); a genuine new colour can still be typed.
+  const [catalogColours, setCatalogColours] = useState<string[]>([]);
+  const colourListId = useId();
+  // Existing variants whose colour box the Owner typed in (a retyped stored value is still an explicit entry).
+  const [typedColourIds, setTypedColourIds] = useState<ReadonlySet<string>>(new Set());
   const environmentBlocker = editEnvironmentBlocker(SUPABASE_URL, BUILD_MODE);
 
   const load = useCallback(async () => {
@@ -47,8 +54,11 @@ export function VariantManager({ productId, published, mobilePhone, onSaved }: {
       const [fresh, isOwner] = await Promise.all([readEditorVariants(supabase, productId), readIsOwner(supabase)]);
       setVariants(fresh);
       setRows(Object.fromEntries(fresh.map((variant) => [variant.id, rowFromVariant(variant)])));
+      setTypedColourIds(new Set());
       setOwner(isOwner);
       setLoadError("");
+      // The list is a help only: without it, colours are still typed and checked as before.
+      void readCatalogColourNames(supabase).then((names) => setCatalogColours(colourOptions(names)), () => setCatalogColours(colourOptions([])));
     } catch (problem) {
       setLoadError(problem instanceof Error ? problem.message : String(problem));
     }
@@ -87,13 +97,20 @@ export function VariantManager({ productId, published, mobilePhone, onSaved }: {
     setNewRows(newRows.map((row, at) => (at === index ? editRow(row, key, value) : row)));
     edited();
   };
+  // A colour box the Owner left: Blk / Blu / Grn / Wht / Volt / Titn → its colour name; an existing catalog colour → its catalog spelling.
+  const tidyColour = (value: string) => standardColour(value, catalogColours);
   const review = () => {
     setResult(null);
     setConfirmOpen(false);
-    setPlan(buildVariantEditPlan({ productId, mobilePhone, variants, rows, newRows }));
+    // Only edited colour boxes and new variants are standardised; a stored colour is never renamed by itself.
+    const tidy = standardiseEditedColours({ variants, rows, newRows, catalogColours, typedColourIds });
+    setRows(tidy.rows);
+    setNewRows(tidy.newRows);
+    setPlan(buildVariantEditPlan({ productId, mobilePhone, variants, rows: tidy.rows, newRows: tidy.newRows }));
   };
   const discard = () => {
     setRows(Object.fromEntries(variants.map((variant) => [variant.id, rowFromVariant(variant)])));
+    setTypedColourIds(new Set());
     setNewRows([]);
     edited();
   };
@@ -145,6 +162,19 @@ export function VariantManager({ productId, published, mobilePhone, onSaved }: {
   const text = (id: string, key: TextKey, label: string, width?: number) => (
     <input className={cls(id, key)} style={width ? { width } : undefined} aria-label={label} value={String(rows[id][key])} disabled={saving} onChange={(event) => setCell(id, key, event.target.value)} />
   );
+  // Colour: searchable list of catalog colours (native datalist) + free entry; standardised when the box is left, only if edited.
+  const colourCell = (variant: EditorVariant) => {
+    const value = rows[variant.id].color_finish;
+    const colourEdited = value.trim() !== (variant.color_finish ?? "").trim() || typedColourIds.has(variant.id);
+    return (
+      <>
+        <input className={cls(variant.id, "color_finish")} style={{ width: 120 }} aria-label={`Colour of ${variant.sku}`} list={colourListId} value={value} disabled={saving}
+          onChange={(event) => { setTypedColourIds(new Set(typedColourIds).add(variant.id)); setCell(variant.id, "color_finish", event.target.value); }}
+          onBlur={() => { if (colourEdited && tidyColour(value) !== value) setCell(variant.id, "color_finish", tidyColour(value)); }} />
+        {colourEdited && isNewColour(value, catalogColours) && <small className="variant-colour-new">New colour</small>}
+      </>
+    );
+  };
   const select = (id: string, key: "pta_status" | "condition" | "delivery_scope", label: string, choices: readonly (readonly [string, string])[], current: string | null) => (
     <select className={cls(id, key)} aria-label={label} value={rows[id][key]} disabled={saving} onChange={(event) => setCell(id, key, event.target.value)}>
       {rows[id][key] === "" && <option value="">{current ? `Keep: ${display(key, current)}` : "Not set"}</option>}
@@ -183,8 +213,8 @@ export function VariantManager({ productId, published, mobilePhone, onSaved }: {
               <tr key={variant.id} className={rows[variant.id].is_active ? undefined : "is-hidden"}>
                 <td><code>{variant.sku}</code></td>
                 <td>{text(variant.id, "ram_display", `RAM of ${variant.sku}`, 70)}</td>
-                <td>{text(variant.id, "storage_display", `Storage of ${variant.sku}`, 80)}</td>
-                <td>{text(variant.id, "color_finish", `Colour of ${variant.sku}`, 110)}</td>
+                <td>{storageChoices ? <StorageSelect className={cls(variant.id, "storage_display")} label={`Storage of ${variant.sku}`} value={rows[variant.id].storage_display} disabled={saving} emptyLabel="None" onChange={(value) => setCell(variant.id, "storage_display", value)} /> : text(variant.id, "storage_display", `Storage of ${variant.sku}`, 80)}</td>
+                <td>{colourCell(variant)}</td>
                 <td>{text(variant.id, "price", `Price of ${variant.sku}`, 100)}</td>
                 <td>{text(variant.id, "compare_at", `Compare-at price of ${variant.sku}`, 100)}</td>
                 <td>{text(variant.id, "discount", `Discount % of ${variant.sku}`, 62)}</td>
@@ -201,8 +231,16 @@ export function VariantManager({ productId, published, mobilePhone, onSaved }: {
             {newRows.map((row, index) => (
               <tr key={`new-${index}`} className="is-new">
                 <td><strong>New</strong></td>
-                {(["ram_display", "storage_display", "color_finish", "price", "compare_at", "discount", "stock"] as const).map((key) => (
-                  <td key={key}><input aria-label={`${NEW_LABEL[key]} of new variant ${index + 1}`} value={String(row[key])} placeholder={{ ram_display: "12 GB", storage_display: "512 GB", color_finish: "Cobalt", price: "440000", compare_at: "optional", discount: "e.g. 20", stock: "0" }[key]} disabled={saving} onChange={(event) => setNew(index, key, event.target.value)} /></td>
+                {(["ram_display", "storage_display", "color_finish", "price", "compare_at", "discount", "stock"] as const).map((key) => key === "storage_display" && storageChoices ? (
+                  <td key={key}><StorageSelect label={`Storage of new variant ${index + 1}`} value={row.storage_display} disabled={saving} onChange={(value) => setNew(index, "storage_display", value)} /></td>
+                ) : (
+                  <td key={key}>
+                    <input aria-label={`${NEW_LABEL[key]} of new variant ${index + 1}`} value={String(row[key])} placeholder={{ ram_display: "12 GB", storage_display: "512 GB", color_finish: "Search or type", price: "440000", compare_at: "optional", discount: "e.g. 20", stock: "0" }[key]} disabled={saving}
+                      list={key === "color_finish" ? colourListId : undefined}
+                      onChange={(event) => setNew(index, key, event.target.value)}
+                      onBlur={key === "color_finish" ? () => { if (tidyColour(row.color_finish) !== row.color_finish) setNew(index, "color_finish", tidyColour(row.color_finish)); } : undefined} />
+                    {key === "color_finish" && isNewColour(row.color_finish, catalogColours) && <small className="variant-colour-new">New colour</small>}
+                  </td>
                 ))}
                 {(["pta_status", "condition", "warranty_override", "delivery_scope"] as const).map((key) =>
                   key === "warranty_override" ? (
@@ -226,6 +264,9 @@ export function VariantManager({ productId, published, mobilePhone, onSaved }: {
             ))}
           </tbody>
         </table>
+        <datalist id={colourListId}>
+          {catalogColours.map((name) => <option key={name} value={name} />)}
+        </datalist>
       </div>
 
       <div className="live-variant-actions">

@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import ExcelJS from "exceljs";
 import { normalizeColor } from "../src/lib/catalogColors.ts";
 import { buildStockDelta, parseStockList } from "../src/lib/stockListDelta.ts";
-import { STOCK_EXCEL_HEADERS, STOCK_SHEET, buildStockExcelRows, buildStockExcelWorkbook, readStockExcel, tableFromWorksheet } from "../src/lib/stockListExcel.ts";
 
 // Owner decision 2026-10-19: "Icyblue", "i.blue" and "icy blue" are one colour, stored as "Icyblue" (Samsung A57).
 // Pure planning only: no database.
@@ -82,46 +80,4 @@ test("Icyblue: a plain 'blue' line still matches 'Blue', never Icyblue", () => {
 test("Icyblue: two spellings of it on one line collapse into the one existing variant (never doubled)", () => {
   const delta = buildStockDelta(parseStockList("Samsung\nA57 8/256 i.blue/icy blue @ 150500", BRANDS), [a57()]);
   assert.deepEqual(delta.entries.map((entry) => [entry.row.color, entry.sku, entry.kind]), [["Icyblue", "MB345", "unchanged"]]);
-});
-
-async function excelRoundTrip(text, edit) {
-  const parsed = parseStockList(text, BRANDS);
-  const workbook = buildStockExcelWorkbook(ExcelJS, buildStockExcelRows(parsed, { delta: buildStockDelta(parsed, [a57()]) }));
-  const loaded = new ExcelJS.Workbook();
-  await loaded.xlsx.load(await workbook.xlsx.writeBuffer());
-  const sheet = loaded.getWorksheet(STOCK_SHEET);
-  if (edit) edit(sheet);
-  const read = readStockExcel(tableFromWorksheet(sheet));
-  return { sheet, read, reparsed: parseStockList(read.text, BRANDS) };
-}
-
-test("Icyblue Excel: the downloaded sheet writes 'Icyblue' with no colour problem, and the upload matches MB345 / MB347 / MB349", async () => {
-  const { sheet, read, reparsed } = await excelRoundTrip(a57List("i.blue"));
-  const colours = [];
-  sheet.eachRow((row, index) => { if (index > 1) colours.push(row.getCell(6).text); });
-  assert.ok(colours.includes("Icyblue"));
-  assert.equal(colours.some((colour) => /i\.blue|icy blue/i.test(colour)), false);
-  assert.deepEqual(read.errors, []);
-  const icy = icyEntries(buildStockDelta(reparsed, [a57()]));
-  assert.deepEqual(icy.map((entry) => [entry.sku, entry.kind]).sort(), [["MB345", "unchanged"], ["MB347", "unchanged"], ["MB349", "unchanged"]]);
-});
-
-test("Icyblue Excel: the Owner typing 'icy blue' or 'i.blue' in the Colour cell still matches the existing variant", async () => {
-  for (const typed of ["icy blue", "i.blue", "ICYBLUE"]) {
-    const { read, reparsed } = await excelRoundTrip("Samsung\nA57 8/256 navy @ 150500", (sheet) => {
-      sheet.eachRow((row, index) => { if (index > 1 && row.getCell(6).text === "Navy") row.getCell(6).value = typed; });
-    });
-    assert.deepEqual(read.errors, [], typed);
-    const delta = buildStockDelta(reparsed, [a57()]);
-    assert.equal(delta.entries.length, 1, typed);
-    assert.equal(delta.entries[0].sku, "MB345", typed);
-    assert.equal(delta.entries[0].kind, "unchanged", typed);
-  }
-});
-
-test("Icyblue Excel: 'Icy Blue, Lilac' in one cell becomes the two existing variants", () => {
-  const read = readStockExcel([[...STOCK_EXCEL_HEADERS], ["2", "Samsung", "A57", "8", "256 GB", "Icy Blue, Lilac", "150500", "", "", ""]]);
-  assert.deepEqual(read.errors, []);
-  const delta = buildStockDelta(parseStockList(read.text, BRANDS), [a57()]);
-  assert.deepEqual(delta.entries.map((entry) => [entry.row.color, entry.sku, entry.kind]), [["Icyblue", "MB345", "unchanged"], ["Lilac", "MB346", "unchanged"]]);
 });

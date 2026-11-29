@@ -80,24 +80,6 @@ test("no technical word appears in any Owner-facing string (wording module, fix 
   for (const line of delta.excluded) check(line.reason, "excluded");
 });
 
-test("the page source shows no technical label where the Owner reads it (JSX text, titles, placeholders, labels)", () => {
-  const raw = readFileSync(new URL("../src/admin/StockListUpdate.tsx", import.meta.url), "utf8");
-  // Code comments are not Owner-facing; strip them so the scan sees only JSX and code.
-  const ui = raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  // Literal text between tags: everything the Owner reads that is not an expression (code spans contain ";" or "=").
-  const textNodes = [...ui.matchAll(/>([^<>{}]+)</g)].map((m) => m[1].trim()).filter((node) => node && !/[;=]/.test(node));
-  assert.ok(textNodes.length > 20, "the scan found JSX text");
-  for (const node of textNodes) check(node, "jsx text");
-  for (const match of ui.matchAll(/(?:title|placeholder|aria-label)=(?:"([^"]*)"|\{"([^"]*)"\}|\{`([^`]*)`\})/g)) check(match[1] ?? match[2] ?? match[3] ?? "", "attribute");
-  for (const match of ui.matchAll(/\{"([^"]+)"\}/g)) check(match[1], "jsx string");
-  // Headline wording from the brief is present.
-  for (const expected of ["Android Stock Update", "Paste List", "Check List", "Review Changes", "Update Website", "Clear List"]) {
-    assert.ok(ui.includes(expected) || Object.values(wording.STEP).includes(expected) || expected === wording.PAGE_TITLE, expected);
-  }
-  // The old two-click flow and its technical buttons are gone.
-  for (const gone of ["Parse Stock List", "Compare With Catalog", "Apply Selected Changes", "Owner decisions", "Delta summary", "Apply plan"]) assert.ok(!ui.includes(gone), gone);
-});
-
 test("price, multiple-price and duplicate-line reasons have their own plain sentence", () => {
   assert.equal(wording.explainReason("Price appears unusually high — verify."), "Please check the price — it looks unusual");
   assert.match(wording.explainReason("Multiple/ambiguous prices detected; review price-to-color mapping."), /more than one price/);

@@ -327,22 +327,13 @@ test("the real list pattern from the Owner round-trips with every resolution typ
   assert.equal(resolved.parsed.rows.filter((r) => r.reviewReasons.length > 0).length, 0);
 });
 
-test("source: no database write is reachable from the draft code or written directly by the page", () => {
-  for (const file of ["../src/lib/stockListDraft.ts", "../src/admin/StockListUpdate.tsx"]) {
+test("source: no database write is reachable from the draft code", () => {
+  for (const file of ["../src/lib/stockListDraft.ts"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(source, /\.(insert|update|upsert)\s*\(|\.rpc\s*\(/, file);
     if (!file.endsWith(".tsx")) assert.doesNotMatch(source, /\.delete\s*\(/, file); // the UI uses Set.delete in-memory
     assert.doesNotMatch(source, /service[_-]?role|password|access_token|apikey/i, file);
   }
-  const ui = readFileSync(new URL("../src/admin/StockListUpdate.tsx", import.meta.url), "utf8");
-  // A restored draft has no stamp, so checkIsCurrent is false and Update Website stays off until a fresh Check List.
-  assert.match(ui, /const checkIsCurrent = comparisonAuthorizesApply\(stamp, text, resolutions\);/);
-  assert.match(ui, /checkIsCurrent, plan: phonePlan/);
-  assert.match(ui, /STEP\.clear/);
-  // An untouched tab must never overwrite/delete a saved draft (autosave and the pagehide/unmount flush are gated).
-  assert.match(ui, /if \(touched\.current\) saveDraft\(/);
-  assert.match(ui, /touched\.current = true;/);
-  assert.match(ui, /WORDING\.listBack/);
 });
 
 // ---------------------------------------------------------------------------
@@ -435,8 +426,3 @@ test("after Compare both colours are classified (never dropped), wherever each l
   }
 });
 
-test("the decisions panel lists every row that now comes from the resolved source line", () => {
-  const ui = readFileSync(new URL("../src/admin/StockListUpdate.tsx", import.meta.url), "utf8");
-  assert.match(ui, /function resolutionOutcome/);
-  assert.match(ui, /row\(s\) from this line/);
-});

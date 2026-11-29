@@ -21,20 +21,12 @@ test("sidebar: exactly the 10 approved options, in the approved order", () => {
   assert.equal(nav.find(([label]) => label === "Products & Inventory")[1], "/admin/products", "opens the Catalog");
 });
 
-test("Products & Inventory: all 10 tools, each one click away, on their existing addresses", () => {
+test("Products & Inventory: all 3 tools, each one click away, on their existing addresses", () => {
   assert.deepEqual(productTools, [
     ["Catalog", "/admin/products"],
-    ["Readiness", "/admin/catalog-readiness"],
-    ["Bulk Import", "/admin/bulk-import"],
-    ["Stock Update", "/admin/stock-update"],
-    ["iPhone Stock", "/admin/iphone-stock-update"],
-    ["Gadgets Stock", "/admin/gadget-stock-update"],
-    ["Tablets & MacBooks", "/admin/tablet-stock-update"],
     ["Spec Upload", "/admin/spec-upload"],
     ["Descriptions", "/admin/description-upload"],
-    ["Subcategories", "/admin/subcategory-upload"],
   ]);
-  assert.match(app, /const navDisplayName[^\n]*\{ "Stock Update": "Android Stock Update" \}/);
   // Owner decision: the tools are shown only as the tab bar above the page — never as a nested sidebar sub-menu.
   const sidebar = app.slice(app.indexOf('<nav aria-label="Admin Studio navigation">'), app.indexOf("</nav>", app.indexOf('<nav aria-label="Admin Studio navigation">')));
   assert.doesNotMatch(sidebar, /navChildren|NavLinks|admin-nav-children/);
@@ -45,7 +37,7 @@ test("Products & Inventory: all 10 tools, each one click away, on their existing
 });
 
 test("every old address still opens the same page, and each page highlights its menu option", () => {
-  const routes = ["/admin/products", "/admin/bulk-import", "/admin/stock-update", "/admin/iphone-stock-update", "/admin/tablet-stock-update", "/admin/gadget-stock-update", "/admin/description-upload", "/admin/subcategory-upload", "/admin/spec-upload", "/admin/iphone-model-specs", "/admin/catalog-readiness", "/admin/contact-enquiries", "/admin/taxonomy", "/admin/products/add", "/admin/media", "/admin/homepage", "/admin/orders", "/admin/promotions", "/admin/promotional-popup", "/admin/settings"];
+  const routes = ["/admin/products", "/admin/description-upload", "/admin/spec-upload", "/admin/iphone-model-specs", "/admin/contact-enquiries", "/admin/taxonomy", "/admin/products/add", "/admin/media", "/admin/homepage", "/admin/orders", "/admin/promotions", "/admin/promotional-popup", "/admin/settings"];
   for (const route of routes) assert.ok(app.includes(`path === "${route}"`), route);
   assert.match(app, /path\.startsWith\("\/admin\/products\/"\)\) page = <ProductEditor \/>/);
   const grouped = new Set([...nav.map(([label]) => label), ...tuples(children).map(([label]) => label)]);
@@ -53,9 +45,16 @@ test("every old address still opens the same page, and each page highlights its 
 });
 
 test("navigation only: no page component, permission check or data call was changed", () => {
-  for (const page of ["<BulkImport />", "<StockListUpdate />", "<IphoneStockUpdate />", "<TabletStockUpdate />", "<GadgetStockUpdate />", "<DescriptionBulkUpload />", "<SubcategoryAssignment />", "<CatalogReadiness />", "<ContactEnquiries />", "<TaxonomyManager />", "<AddProduct />", "<AdminOrders />", "<AdminPromotions />", "<PromoPopupSetting />", "<BundleManager />"])
+  for (const page of ["<DescriptionBulkUpload />", "<ContactEnquiries />", "<TaxonomyManager />", "<AddProduct />", "<AdminOrders />", "<AdminPromotions />", "<PromoPopupSetting />", "<BundleManager />"])
     assert.ok(app.includes(page), page);
   assert.match(app, /if \(path === "\/admin\/login"\) return <Login \/>;/);
   const menu = app.slice(app.indexOf("type NavItem"), app.indexOf("function EnvironmentBadge"));
   assert.doesNotMatch(menu, /supabase|\.rpc\(|\.from\(/);
+});
+
+test("removed tools: no route, menu entry or page component for the retired Readiness, Bulk Import, stock and subcategory pages", () => {
+  for (const route of ["/admin/catalog-readiness", "/admin/bulk-import", "/admin/android-list-formatter", "/admin/stock-update", "/admin/iphone-stock-update", "/admin/gadget-stock-update", "/admin/tablet-stock-update", "/admin/subcategory-upload"])
+    assert.equal(app.includes(route), false, route);
+  for (const page of ["CatalogReadiness", "BulkImport", "AndroidListFormatter", "StockListUpdate", "IphoneStockUpdate", "GadgetStockUpdate", "TabletStockUpdate", "SubcategoryAssignment"])
+    assert.equal(app.includes(page), false, page);
 });
