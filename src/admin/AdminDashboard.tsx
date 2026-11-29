@@ -56,12 +56,14 @@ async function loadDashboard(now: Date): Promise<DashboardData> {
         .range(from, to)),
     fetchAllRows<DashboardInventoryRow>((from, to) =>
       client.from("admin_variant_inventory").select("variant_id,quantity_on_hand").order("variant_id").range(from, to)),
-    client.from("orders").select("id", exactHead).gte("created_at", startOfLocalDayIso(now)),
-    client.from("orders").select("id", exactHead).in("status", [...OPEN_ORDER_STATUSES]),
-    client.from("orders").select("id", exactHead).eq("status", "new"),
+    // Orders in Trash (202611300001) are not counted; only Cancelled / Completed orders can be in Trash.
+    client.from("orders").select("id", exactHead).is("trashed_at", null).gte("created_at", startOfLocalDayIso(now)),
+    client.from("orders").select("id", exactHead).is("trashed_at", null).in("status", [...OPEN_ORDER_STATUSES]),
+    client.from("orders").select("id", exactHead).is("trashed_at", null).eq("status", "new"),
     client
       .from("orders")
       .select("id,order_number,customer_name,total_minor,status,created_at")
+      .is("trashed_at", null)
       .order("created_at", { ascending: false })
       .limit(5),
     client.from("contact_messages").select("id", exactHead).neq("status", "resolved"),

@@ -376,3 +376,38 @@
 .admin-orders .ao-part-email.error { color: #b42318; }
 .admin-orders .ao-part-email.error::before { background: #d92d20; }
 .admin-orders .ao-part-email .ao-link { font-size: 11px; padding: 0; }
+
+/* Trash (2026-11-29): Active / Trash tabs, trashed-order banner, actions and dialogs. */
+.admin-orders .ao-views { display: inline-flex; gap: 4px; margin: 0 0 12px; padding: 4px; border: 1px solid var(--a-line); border-radius: 10px; background: #fff; }
+.admin-orders .ao-views button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: #3b4741; font: 600 13px/1 inherit; cursor: pointer; }
+.admin-orders .ao-views button svg { width: 14px; height: 14px; }
+.admin-orders .ao-views button span { min-width: 20px; padding: 2px 6px; border-radius: 999px; background: var(--ao-soft); color: #55615a; font-size: 11px; text-align: center; }
+.admin-orders .ao-views button.active { background: var(--ao-ink); color: #fff; }
+.admin-orders .ao-views button.active span { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.admin-orders .ao-views button:disabled { cursor: not-allowed; opacity: 0.6; }
+.admin-orders .ao-trash-note { margin: 0 0 12px; color: var(--a-muted); font-size: 12px; }
+.admin-orders .ao-trash-banner { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #e5d3a8; border-radius: 9px; background: #fffaf0; color: #6b4e12; }
+.admin-orders .ao-trash-banner svg { width: 16px; height: 16px; margin-top: 2px; }
+.admin-orders .ao-trash-banner p { margin: 3px 0 0; font-size: 12px; }
+.admin-orders .ao-trash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.admin-orders .ao-trash-actions button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border-radius: 8px; cursor: pointer; }
+.admin-orders .ao-trash-actions button svg { width: 14px; height: 14px; }
+.admin-orders .ao-trash-actions button:disabled { cursor: not-allowed; opacity: 0.5; }
+.admin-orders .ao-trash-actions small { flex-basis: 100%; color: var(--a-muted); font-size: 12px; }
+.admin-orders .ao-trash-reason { display: grid; gap: 6px; margin: 4px 0 0; font-size: 12px; font-weight: 600; color: #3e4a44; }
+.admin-orders .ao-trash-reason textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--a-line); border-radius: 8px; font: inherit; resize: vertical; }
+.admin-orders .ao-delete-items { margin: 0 0 12px; padding-left: 18px; color: #3e4a44; font-size: 12.5px; line-height: 1.6; }
+.admin-orders .ao-delete-items small { color: var(--a-muted); }
+.admin-orders .ao-delete-ack { display: flex; align-items: flex-start; gap: 9px; color: #3e4a44; font-size: 13px; font-weight: 600; line-height: 1.45; cursor: pointer; }
+.admin-orders .ao-delete-ack input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+
+/* Bulk order actions (Owner-approved 2026-11-29) */
+.admin-orders .ao-bulk-sep { width: 1px; height: 24px; background: var(--ao-line); }
+.admin-orders .ao-bulkbar .admin-secondary { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; }
+.admin-orders .ao-bulkbar .ao-apply { display: inline-flex; align-items: center; gap: 6px; }
+.admin-orders .ao-bulkbar svg { width: 15px; height: 15px; }
+.admin-orders .ao-bulk-progress { color: var(--ao-navy); font-size: 12.5px; font-weight: 600; }
+.admin-orders .ao-bulk-counts { margin: 0 0 10px; font-size: 13px; }
+.admin-orders .ao-bulk-counts span { color: var(--a-muted); }
+.admin-orders .ao-bulk-skipped { margin: 0 0 12px; padding: 9px 11px 9px 26px; border-radius: 8px; background: #fff8ec; color: #6b4a12; font-size: 12px; line-height: 1.5; }
+.admin-orders .ao-bulk-skipped strong { font-family: Consolas, monospace; margin-right: 4px; }

@@ -148,6 +148,9 @@ test("SECURITY DEFINER RPCs callable by visitors are exactly the reviewed set", 
       // Bundle Offers Editor (202611250002, prepared): same read-only probe shape as promo_popup_installed; writes reuse
       // the Owner-only site-content RPCs above. Covered by scripts/bundleOffers.test.mjs.
       "bundle_offers_installed",
+      // Orders Trash (202611300001): admin_trash_order / admin_restore_order refuse non-admins (catalog_admin_required);
+      // owner_permanently_delete_order refuses anyone but the Owner (owner_required). Covered by scripts/orderTrash.test.mjs.
+      "admin_restore_order", "admin_trash_order", "owner_permanently_delete_order",
       // Variant editor (202611240001): refuses anyone but the active Owner (variant_editor_owner_required); all or
       // nothing, stale / duplicate / unpublishable changes refused, never deletes. Its field helper
       // variant_editor_field is not executable by anon or authenticated. Covered by scripts/productVariantEditorRpc.test.mjs.
