@@ -916,10 +916,14 @@ function Header({ taxonomy }: { taxonomy: Taxonomy }) {
             label="Mobile Phones"
             href="/collections/mobile-phones"
             heading="Mobile Phones"
-            links={phoneMenu.map((brand) => ({ label: brand.label, href: brand.href }))}
-            linkRows={7}
+            // Same layout as Home Gadgets: dynamic brands as plain links in the four-column grid, promo on the right.
+            groups={phoneMenu.map((brand) => ({ heading: brand.label, href: brand.href, links: [] }))}
             onIntent={requestPhoneBrands}
             promoImage="/assets/phone-main.jpg"
+            promoFit="contain"
+            promoWidth={300}
+            promoHeight={200}
+            showHeading={false}
           />
           <NavbarMegaMenu
             label="Mobile Accessories"

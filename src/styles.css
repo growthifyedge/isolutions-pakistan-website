@@ -3540,6 +3540,29 @@ body:has(.pdp-page) header.storefront-navbar {
 }
 .navbar-links .navbar-mega-panel[aria-label="Home Gadgets collections"] .navbar-mega-groups h3 a:hover,
 .navbar-links .navbar-mega-panel[aria-label="Home Gadgets collections"] .navbar-mega-groups h3 a:focus-visible { color:#F0643A; }
+/* Mobile Phones mega menu: same grid, typography and promo as Home Gadgets (dynamic brands, four columns). */
+.navbar-links .navbar-mega-panel[aria-label="Mobile Phones collections"] .navbar-mega-groups h3 a {
+  color:#808080;
+  font-weight:400;
+}
+.navbar-links .navbar-mega-panel[aria-label="Mobile Phones collections"] .navbar-mega-groups h3 a:hover,
+.navbar-links .navbar-mega-panel[aria-label="Mobile Phones collections"] .navbar-mega-groups h3 a:focus-visible { color:#F0643A; }
+@media (min-width:1080px) and (max-width:1279px) {
+  .navbar-links .navbar-mega-panel[aria-label="Mobile Phones collections"] .navbar-mega-groups h3 a { white-space:normal; }
+}
+/* Mobile Phones mega menu: auto height so any number of dynamic brands fits (never shorter than the other menus);
+   very long lists scroll inside the panel instead of running off the viewport. */
+.navbar-links .navbar-mega-panel[aria-label="Mobile Phones collections"] {
+  height:auto;
+  min-height:380px;
+  max-height:calc(100vh - 150px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.navbar-links .navbar-mega-panel[aria-label="Mobile Phones collections"] .navbar-mega-inner {
+  height:auto;
+  min-height:308px;
+}
 /* Collection / Shop product cards: Add to cart / Buy it now (same colours as the homepage card actions).
    Desktop with a mouse: overlay at the bottom of the image, revealed on hover / keyboard focus.
    Touch or small screens: always visible under the price (never hover-only). */
