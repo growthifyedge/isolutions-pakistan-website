@@ -1,12 +1,45 @@
 # iSolutions Pakistan Website — Project Handover
 
-**Latest: 2026-11-29 RELEASE — 4 UI improvements LIVE on DEV + PROD; DEV moved to Cloudflare** — Add Product + Bulk Publish Confirm dialogs (no typed phrases), PDP circular colour swatches, dynamic Mobile Phones brand menu (PROD: 17 brands incl. ZTE, VgoTel, Villaon, Sego, Dcode). PROD Worker `06161ff6` (rollback `99836894`); DEV = Cloudflare Worker `isolutions-pakistan-dev` `bf664c63` at https://dev.isolutionspakistan.com (Basic Auth, noindex; Firebase DEV kept, storage quota full). Git `2f9110f` = PROD (pushed). No migration. Pending: Orders Delete/Trash/Restore/Permanent Delete; Owner QA. Details in the section directly below.
+**Latest: 2026-11-29 RELEASE — Orders Trash / Restore / Owner-only Permanent Delete + bulk order actions LIVE on DEV + PROD** — migration `202611300001_order_trash` applied to DEV and PROD (recorded); PROD Worker `112f0ecc` (rollback `06161ff6`); DEV Worker `8cc112a0`; release commit `d155770` (8 files) pushed; release baseline `E:\iso-export-ordertrash-1129-src`. See the ★★★★★★ section below.
+
+**Previous: 2026-11-29 RELEASE — 4 UI improvements LIVE on DEV + PROD; DEV moved to Cloudflare** — Add Product + Bulk Publish Confirm dialogs (no typed phrases), PDP circular colour swatches, dynamic Mobile Phones brand menu (PROD: 17 brands incl. ZTE, VgoTel, Villaon, Sego, Dcode). PROD Worker `06161ff6` (rollback `99836894`); DEV = Cloudflare Worker `isolutions-pakistan-dev` `bf664c63` at https://dev.isolutionspakistan.com (Basic Auth, noindex; Firebase DEV kept, storage quota full). Git `2f9110f` = PROD (pushed). No migration. Pending: Orders Delete/Trash/Restore/Permanent Delete; Owner QA. Details in the section directly below.
 
 **Previous:** **2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED** — 25 new products published (54/54 variants incl. corrected Vivo Y32), 281 specs / 36 products verified, 167/167 updates, 67/77 hides (10 deferred by Owner, parents Draft), 20/20 unpublishes, 15/15 new variants; blank tablet warranty accepted by Owner. Git code commit `72ded97` = PROD Worker `99836894` (pushed). No migration or deploy. Pending: circular colour swatches, remove Add Product + Bulk Publish typed confirmations, dynamic brand mega menu, Orders Delete/Trash/Restore/Permanent Delete. Details in the section directly below.
 
 **Previous: 2026-11-29 PROD CATALOGUE CHECKPOINT (Owner STOP)** — superseded by the final checkpoint below (kept as history).
 
-## ★★★★★ 2026-11-29 RELEASE — 4 UI IMPROVEMENTS LIVE ON DEV + PROD; DEV HOSTING MOVED TO CLOUDFLARE — AUTHORITATIVE FOR CODE, DEPLOYS AND GIT (the catalogue section directly below stays authoritative for PROD catalogue data)
+## ★★★★★★ 2026-11-29 RELEASE — ORDERS TRASH / RESTORE / PERMANENT DELETE + BULK ORDER ACTIONS LIVE ON DEV + PROD — AUTHORITATIVE FOR CODE, DEPLOYS, GIT AND MIGRATIONS (supersedes the code/deploy/Git rows of the 4-UI release section below; the catalogue section stays authoritative for PROD catalogue data)
+
+> For a fresh session with no conversation history. Owner approved the full scope in chat (DEV + PROD release, PROD migration, commit, push, docs) with no further QA. No existing order or stock row was modified by the release.
+
+### 1. Released (DEV + PROD)
+1. **Orders Trash (soft delete)** — Admin Orders has **Active / Trash** tabs. **Move to Trash** (Owner/Admin): only Cancelled or Completed orders with no open vendor part; status, stock and money never change; optional reason. Trashed orders are hidden from the dashboard counts/recent list, staff/vendor views and email notification jobs, and cannot be edited.
+2. **Restore** (Owner/Admin) — clears the trash fields; the order returns with its original status.
+3. **Permanent Delete** (Owner only) — order must be in Trash and Cancelled, stock fully returned, no coupon redemption, no email pending/sending; acknowledgement checkbox (no typed phrase). A full snapshot is written to the append-only, Owner-readable `order_deletion_log` before the order, items, events and notifications are removed. `inventory_movements` and coupon records are never deleted. No automatic cleanup.
+4. **Bulk order actions** — Active: **Cancel selected** (reuses the existing bulk cancel: released-to-vendor and already-cancelled orders skipped, stock returned once per order) and **Move selected to Trash**. Trash: select individual/all, **Restore selected**, **Permanently delete selected** (Owner only, acknowledgement checkbox). Dialogs show eligible / not-eligible counts and skipped reasons before confirmation; results list succeeded / failed (server reason) / skipped; failed orders stay selected; single-run latches prevent duplicate submissions. Bulk actions call the same three RPCs one order at a time (no extra migration).
+
+### 2. Migration
+- `202611300001_order_trash.sql` — applied to **DEV** (earlier, recorded) and **PROD 2026-11-29** via `db query -f … --yes` + `migration repair --status applied 202611300001`. Both histories are in sync.
+- The untracked, unused `202611270001_stock_list_mappings.sql` is **NOT applied anywhere** — never use plain `db push` while it exists (Owner decides its deletion).
+- PROD after migration: 5 orders (Owner-confirmed test orders, all still Active, untouched), 0 in Trash, deletion log empty. To trash them later each must be Cancelled first.
+
+### 3. Deploys
+| Target | Worker | Live version | Rollback |
+|---|---|---|---|
+| DEV https://dev.isolutionspakistan.com (Basic Auth, noindex) | `isolutions-pakistan-dev` | `8cc112a0-7629-4afa-be6f-b4ec29c621f3` | previous DEV version (`bf664c63…`) |
+| PROD https://isolutionspakistan.com | `isolutions-pakistan-test` | `112f0ecc-8d0d-446c-93bc-e8ca257d1b54` | `06161ff6-52e3-438c-93a8-529a3141f5ab` |
+- Built and deployed from the isolated export **`E:\iso-export-ordertrash-1129-src`** (new release baseline = previous `E:\iso-export-uifour-1129-src` + the 8 files). Environment guards passed for both builds (DEV build → DEV Supabase, PROD build → PROD Supabase).
+- Rollback note: rolling PROD code back to `06161ff6` is safe with the migration in place (the old code ignores the new columns); the migration itself is additive.
+
+### 4. Git
+- Release commit **`d155770`** on `feature/checkout-orders-shipping` (pushed) — exactly the 8 files: `supabase/migrations/202611300001_order_trash.sql`, `src/lib/orderTrash.ts`, `src/admin/AdminOrders.tsx`, `src/admin/adminOrders.css`, `src/admin/AdminDashboard.tsx`, `scripts/orderTrash.test.mjs`, `scripts/orderBulkActions.test.mjs`, `scripts/securityRls.test.mjs`. Commit tree = deployed export (no non-doc diff).
+- The 39 pre-existing uncommitted entries (HOLD files, experimental/official-source work, `202611270001`) are unchanged and still uncommitted.
+
+### 5. Open items (unchanged unless noted)
+- Admin (non-Owner) and Staff accounts were not exercised hands-on (none exist on DEV); covered by server checks and tests.
+- 10 deferred variant hides; HOLD colour aliases; deletion of unused `202611270001`; Firebase DEV site decision; optional Cloudflare Access instead of Basic Auth.
+
+## ★★★★★ 2026-11-29 RELEASE — 4 UI IMPROVEMENTS LIVE ON DEV + PROD; DEV HOSTING MOVED TO CLOUDFLARE — PREVIOUS RELEASE (its Worker versions / Git rows are superseded by the Orders Trash release section above; DEV-on-Cloudflare details remain valid) (the catalogue section directly below stays authoritative for PROD catalogue data)
 
 > For a fresh session with no conversation history. All items VERIFIED by Claude on 2026-11-29 unless marked. Owner approved the full scope in chat (release, Cloudflare DEV migration, deploys, commits, pushes, docs). No database write, no migration, no Firebase deletion, no paid-plan change.
 
