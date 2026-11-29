@@ -70,6 +70,14 @@ export function publishConfirmationSatisfied(environment: "development" | "produ
   return environment === "development" && readyCount > 0;
 }
 
+/**
+ * Catalog Bulk publish (Owner decision 2026-11-29): no typed phrase in any environment — the Confirm & Publish click in
+ * the confirmation popup is the confirmation. Still never for an unknown environment or when nothing is ready.
+ */
+export function publishConfirmationAllowed(environment: "development" | "production" | null, readyCount: number) {
+  return (environment === "production" || environment === "development") && readyCount > 0;
+}
+
 // ---------------- Write loop ----------------
 
 export type PublishProductState = {

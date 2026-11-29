@@ -10,7 +10,7 @@ import {
 
 const storefront = readFileSync(new URL("../src/StorefrontApp.tsx", import.meta.url), "utf8");
 
-test("Option B: all 14 configured Mobile Phones brands, in a fixed order", () => {
+test("the 14 configured Mobile Phones brands (now only the preferred menu order and labels), in a fixed order", () => {
   assert.deepEqual(mobilePhoneBrands.map((brand) => brand.slug), [
     "samsung", "infinix", "oppo", "vivo", "tecno", "apple",
     "xiaomi", "motorola", "honor", "nothing", "google", "realme", "itel", "oneplus",
@@ -36,9 +36,10 @@ test("iPhone keeps its existing collection with the New / Used tabs", () => {
   assert.equal(mobilePhoneBrandHref("apple"), "/collections/mobile-phones/iphone");
 });
 
-test("desktop dropdown and mobile drawer both render the shared list", () => {
-  assert.match(storefront, /links=\{mobilePhoneBrands\.map\(\(brand\) => \(\{ label: brand\.label, href: mobilePhoneBrandHref\(brand\.slug\) \}\)\)\}/);
-  assert.match(storefront, /\{mobilePhoneBrands\.map\(\(brand\) => \(\s*<a href=\{mobilePhoneBrandHref\(brand\.slug\)\}/);
+test("desktop dropdown and mobile drawer both render the same dynamic list (2026-11-29: brands with published phones)", () => {
+  assert.match(storefront, /links=\{phoneMenu\.map\(\(brand\) => \(\{ label: brand\.label, href: brand\.href \}\)\)\}/);
+  assert.match(storefront, /\{phoneMenu\.map\(\(brand\) => \(\s*<a href=\{brand\.href\} key=\{brand\.slug\}>\{brand\.label\}<\/a>/);
+  assert.doesNotMatch(storefront, /mobilePhoneBrands\.map/, "the fixed list is no longer rendered");
   assert.doesNotMatch(storefront, /primaryMobileBrands/);
 });
 

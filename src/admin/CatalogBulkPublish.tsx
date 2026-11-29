@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { createSubmitLatch } from "../lib/bulkImageUpload";
 import { installUnloadGuard } from "../lib/unloadGuard";
-import { buildPublishPreview, publishConfirmationPhrase, publishConfirmationSatisfied, runBulkPublish, type PublishPreview, type PublishProgress, type PublishRunResult } from "../lib/bulkPublish";
+import { buildPublishPreview, publishConfirmationAllowed, runBulkPublish, type PublishPreview, type PublishProgress, type PublishRunResult } from "../lib/bulkPublish";
 import { loadPublishProducts, publishDbDeps, validateForPublication } from "../lib/bulkPublishDb";
 import { commercialWriteTarget } from "../lib/commercialDefaults";
 import { PREVIEW_LABEL, catalogPublishSelection, previewMatchesSelection, readableBlocker, validateDrafts } from "../lib/catalogBulkPublish";
@@ -26,7 +26,6 @@ export function CatalogBulkPublish({ selected, onPublished }: Props) {
   const [preview, setPreview] = useState<PublishPreview | null>(null);
   const [previewIds, setPreviewIds] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
-  const [typed, setTyped] = useState("");
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<PublishProgress | null>(null);
   const [result, setResult] = useState<PublishRunResult | null>(null);
@@ -71,7 +70,7 @@ export function CatalogBulkPublish({ selected, onPublished }: Props) {
   }
 
   async function publish() {
-    if (!preview || !current || !supabase || running || !publishConfirmationSatisfied(target.environment, typed, preview.totals.ready) || !publishLatch.current.tryAcquire()) return;
+    if (!preview || !current || !supabase || running || !publishConfirmationAllowed(target.environment, preview.totals.ready) || !publishLatch.current.tryAcquire()) return;
     const client = supabase;
     setConfirming(false);
     setRunning(true);
@@ -121,7 +120,7 @@ export function CatalogBulkPublish({ selected, onPublished }: Props) {
         <button type="button" className="admin-secondary" disabled={busy || running || selected.size === 0} onClick={() => void validateSelected()}>
           {busy ? "Validating…" : `Validate Selected (${selected.size})`}
         </button>
-        <button type="button" className="admin-primary" disabled={!canPublish} onClick={() => { setTyped(""); setConfirming(true); }}>
+        <button type="button" className="admin-primary" disabled={!canPublish} onClick={() => setConfirming(true)}>
           Publish Selected{totals ? ` (${totals.ready})` : ""}
         </button>
       </div>
@@ -183,16 +182,11 @@ export function CatalogBulkPublish({ selected, onPublished }: Props) {
             <p className="bulk-images-error">
               {production ? "This publishes these products to the live storefront." : "This publishes these products on the DEV storefront."} Each product is validated again right before it is published.
             </p>
-            {production && (
-              <label className="bulk-images-typed">
-                Type {publishConfirmationPhrase(totals.ready)} to enable publishing
-                <input type="text" autoComplete="off" spellCheck={false} value={typed} onChange={(event) => setTyped(event.target.value)} />
-              </label>
-            )}
             <div className="bulk-images-dialog-actions">
-              <button type="button" className="admin-secondary" onClick={() => setConfirming(false)}>Cancel</button>
-              <button type="button" className="admin-primary" disabled={running || !publishConfirmationSatisfied(target.environment, typed, totals.ready)} onClick={() => void publish()}>
-                Confirm and publish
+              <button type="button" className="admin-secondary" disabled={running} onClick={() => setConfirming(false)}>Cancel</button>
+              {/* No confirmation phrase (Owner decision 2026-11-29): this click is the confirmation; publish() re-checks and latches. */}
+              <button type="button" className="admin-primary" disabled={running || !publishConfirmationAllowed(target.environment, totals.ready)} onClick={() => void publish()}>
+                Confirm &amp; Publish
               </button>
             </div>
           </div>

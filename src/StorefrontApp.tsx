@@ -60,7 +60,9 @@ import {
   type CatalogVariant,
   type FrequentlyBoughtTogetherProduct,
 } from "./lib/catalog";
-import { initialPdpSelection, mediaForVariant, mediaIsAssignedTo, variantForMedia } from "./lib/pdpMediaSync";
+import { initialPdpSelection, mediaForVariant, variantForMedia } from "./lib/pdpMediaSync";
+import { colourSwatch } from "./lib/colourSwatches";
+import { buildMobilePhoneMenu, fallbackMobilePhoneMenu, loadMobilePhoneBrands, readCachedMobilePhoneBrands } from "./lib/mobilePhoneMenu";
 import { askSellerWhatsappUrl, isIphoneProduct, pdpProductInformation, pdpWarrantyText } from "./lib/pdpCustomerFacts";
 import { descriptionParagraphs, gadgetDeliveryInfo, gadgetWhatsappOrderUrl, isGadgetProduct } from "./lib/pdpDescription";
 import { parsePkrMajorToMinor } from "./lib/money";
@@ -126,9 +128,7 @@ import {
   MOBILE_PHONES_CATEGORY_SLUG,
   accessoryMatchesBrandTab,
   brandDisplayName,
-  mobilePhoneBrandHref,
   mergeCollectionExtras,
-  mobilePhoneBrands,
   resolveCollection,
   shouldFetchCollectionBase,
   withoutExcludedProducts,
@@ -293,6 +293,10 @@ type NavbarMegaMenuProps = {
   groupColumnGap?: number;
   /** Row gap of the grouped grid (default: the stylesheet's). */
   groupRowGap?: number;
+  /** Called when the visitor first points at / focuses the menu (e.g. to load dynamic links). */
+  onIntent?: () => void;
+  /** Long flat lists: at most this many links per column; columns are added as needed (no fixed column count). */
+  linkRows?: number;
 };
 
 function NavbarMegaMenu({
@@ -310,15 +314,31 @@ function NavbarMegaMenu({
   groupColumns,
   groupColumnGap = 64,
   groupRowGap,
+  onIntent,
+  linkRows,
 }: NavbarMegaMenuProps) {
   const isCurrent = location.pathname === href || location.pathname.startsWith(`${href}/`);
+  const flowColumns = !groups && linkRows && links.length > linkRows ? Math.ceil(links.length / linkRows) : 0;
+  const flowRows = flowColumns ? Math.ceil(links.length / flowColumns) : 0;
   return (
-    <div className="navbar-mega-menu">
+    <div className="navbar-mega-menu" onPointerEnter={onIntent} onFocus={onIntent}>
       <a className="navbar-mega-trigger" href={href} aria-current={isCurrent ? "page" : undefined}>{label}</a>
       <div className="navbar-mega-panel" aria-label={`${heading} collections`}>
         <div className="navbar-mega-inner">
-          <div className="navbar-mega-links">
-            {showHeading && <h2>{heading}</h2>}
+          <div
+            className="navbar-mega-links"
+            style={flowRows ? {
+              display: "grid",
+              gridTemplateRows: `${showHeading ? "auto " : ""}repeat(${flowRows}, auto)`,
+              gridAutoFlow: "column",
+              gridTemplateColumns: `repeat(${flowColumns}, max-content)`,
+              columnGap: "56px",
+              rowGap: "17px",
+              justifyContent: "start",
+              alignContent: "center",
+            } : undefined}
+          >
+            {showHeading && <h2 style={flowRows ? { gridColumn: "1 / -1", gridRow: 1 } : undefined}>{heading}</h2>}
             {groups ? (
               <div
                 className="navbar-mega-groups"
@@ -700,6 +720,13 @@ function StorefrontWishlistDrawer({
 }
 
 function Header({ taxonomy }: { taxonomy: Taxonomy }) {
+  // Mobile Phones brands = brands with published phones (loaded once per session on first menu/drawer open).
+  const [phoneBrands, setPhoneBrands] = useState(() => readCachedMobilePhoneBrands());
+  const requestPhoneBrands = () => {
+    if (phoneBrands) return;
+    loadMobilePhoneBrands(fetchAllPublicCatalog).then(setPhoneBrands).catch(() => undefined);
+  };
+  const phoneMenu = phoneBrands ? buildMobilePhoneMenu(phoneBrands, taxonomy.brands) : fallbackMobilePhoneMenu(taxonomy.brands);
   const [open, setOpen] = useState(false);
   const [drawerMounted, setDrawerMounted] = useState(false);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
@@ -730,6 +757,7 @@ function Header({ taxonomy }: { taxonomy: Taxonomy }) {
     location.href = `/shop${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ""}`;
   };
   const openDrawer = () => {
+    requestPhoneBrands();
     if (drawerMotionTimer.current) clearTimeout(drawerMotionTimer.current);
     if (drawerFrame.current) cancelAnimationFrame(drawerFrame.current);
     setDrawerMounted(true);
@@ -888,7 +916,9 @@ function Header({ taxonomy }: { taxonomy: Taxonomy }) {
             label="Mobile Phones"
             href="/collections/mobile-phones"
             heading="Mobile Phones"
-            links={mobilePhoneBrands.map((brand) => ({ label: brand.label, href: mobilePhoneBrandHref(brand.slug) }))}
+            links={phoneMenu.map((brand) => ({ label: brand.label, href: brand.href }))}
+            linkRows={7}
+            onIntent={requestPhoneBrands}
             promoImage="/assets/phone-main.jpg"
           />
           <NavbarMegaMenu
@@ -1077,8 +1107,8 @@ function Header({ taxonomy }: { taxonomy: Taxonomy }) {
               <nav className="drawer-collection-nav" aria-label="Product categories">
                 <DrawerCategory label="Mobile Phones" icon={Smartphone}>
                   <a href="/collections/mobile-phones">All mobile phones</a>
-                  {mobilePhoneBrands.map((brand) => (
-                    <a href={mobilePhoneBrandHref(brand.slug)} key={brand.slug}>{brand.label}</a>
+                  {phoneMenu.map((brand) => (
+                    <a href={brand.href} key={brand.slug}>{brand.label}</a>
                   ))}
                 </DrawerCategory>
                 <DrawerCategory label="Mobile Accessories" icon={Cable}>
@@ -4188,32 +4218,32 @@ function PDP({ slug, taxonomy }: { slug: string; taxonomy: Taxonomy }) {
                 {(colors.length > 1 || (colors.length === 1 && configurations.length > 1)) && (
                   <fieldset className="pdp-option-group" data-option="color">
                     <legend className="sr-only">Color</legend>
+                    {/* Circular colour swatches (Owner-approved 2026-11-29): the selected colour's name is shown above. */}
                     <div className="pdp-color-row">
-                      <span className="pdp-color-label" aria-hidden="true">Color</span>
-                      <div className="pdp-color-options">
+                      <p className="pdp-color-current" aria-live="polite">
+                        <span className="pdp-color-label">Color:</span> <strong>{variant.color ? labelize(variant.color) : "—"}</strong>
+                      </p>
+                      <div className="pdp-color-options pdp-swatches">
                         {colors.map((color) => {
                           const candidate = product.variants.find((item) =>
                             configurationLabel(item) === selectedConfiguration && item.color === color,
                           );
                           const unavailable = !candidate || candidate.quantity <= 0;
-                        const colorVariantIds = product.variants
-                          .filter((item) => item.color === color)
-                          .map((item) => item.id);
-                        const colorMedia = product.media.find((item) =>
-                          item.isPrimary && colorVariantIds.some((id) => mediaIsAssignedTo(item, id)),
-                        ) ?? product.media.find((item) =>
-                          colorVariantIds.some((id) => mediaIsAssignedTo(item, id)),
-                        ) ?? null;
+                          const selected = variant.color === color;
+                          const swatch = colourSwatch(color);
+                          const name = labelize(color);
                           return (
                             <button
                               type="button"
-                              className={`${variant.color === color ? "selected" : ""}${!colorMedia ? " text-only" : ""}`.trim()}
+                              className={`pdp-swatch${selected ? " selected" : ""}${unavailable ? " unavailable" : ""}${swatch.light ? " is-light" : ""}${swatch.known ? "" : " is-unknown"}`}
+                              aria-pressed={selected}
+                              aria-label={unavailable ? `${name} — out of stock` : name}
+                              title={unavailable ? `${name} — out of stock` : name}
                               disabled={unavailable}
                               onClick={() => selectColor(color)}
                               key={color}
                             >
-                              {colorMedia && <img src={cloudinaryDeliveryUrl(colorMedia.publicId, 96) || colorMedia.url} alt="" />}
-                              <span>{labelize(color)}</span>
+                              <span className="pdp-swatch-dot" style={{ background: swatch.fill }} aria-hidden="true" />
                             </button>
                           );
                         })}

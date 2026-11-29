@@ -1,0 +1,21 @@
+// DEV Cloudflare Worker (Owner-approved 2026-11-29) — replaces Firebase Hosting for DEV (Firebase site and its
+// release history are kept, unused). Strictly separate from PROD (Worker "isolutions-pakistan-test"):
+//  - own Worker name and custom domain; no workers.dev URL, no preview URLs;
+//  - serves ../../dist built with `npm run build:dev` (DEV Supabase acwatgxkcyrdxpcljxjb) — run the hosting guard first:
+//      GCLOUD_PROJECT=isolutions-development-cb1ea node scripts/check-hosting-environment.mjs
+//  - Basic Auth secrets DEV_ACCESS_USER / DEV_ACCESS_PASSWORD (Worker secrets, never in Git); missing = refuse all.
+// Deploy from a clean export folder:  npx wrangler@4.150.0 deploy --config deploy/cloudflare-dev/wrangler.dev.jsonc
+{
+  "name": "isolutions-pakistan-dev",
+  "main": "./dev-worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "../../dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "routes": [{ "pattern": "dev.isolutionspakistan.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

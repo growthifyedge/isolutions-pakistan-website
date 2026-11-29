@@ -24,7 +24,6 @@ import {
 const BUILD_MODE: string = import.meta.env.MODE;
 const target = commercialWriteTarget(import.meta.env.VITE_SUPABASE_URL, BUILD_MODE);
 const PROD = target.environment === "production";
-const CONFIRM_PHRASE = "CREATE PRODUCT";
 
 const emptyInput = (): ManualProductInput => ({ category: "", title: "", brandName: "", content: "", shortDescription: "", productCondition: "", connectivity: "", variants: [emptyManualVariant()], specs: [] });
 const fixed = (rule: unknown) => (rule && typeof rule === "object" && "fixed" in (rule as object) ? (rule as { fixed: string }).fixed : null);
@@ -49,7 +48,8 @@ export function AddProduct() {
   const [brands, setBrands] = useState<string[]>([]);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [typed, setTyped] = useState("");
+  // No typed phrase (Owner decision 2026-11-29): "Create product" opens a Cancel / Confirm & Create dialog.
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ManualCreateResult | null>(null);
   const [showErrors, setShowErrors] = useState(false);
@@ -75,7 +75,7 @@ export function AddProduct() {
   const check = useMemo(() => checkManualProduct(input, catalog, brands), [input, catalog, brands]);
   const set = (patch: Partial<ManualProductInput>) => {
     setInput((current) => ({ ...current, ...patch }));
-    setTyped("");
+    setConfirmOpen(false);
   };
   const setVariant = (index: number, patch: Partial<ManualVariantInput>) =>
     set({ variants: input.variants.map((variant, at) => (at === index ? { ...variant, ...patch } : variant)) });
@@ -100,9 +100,7 @@ export function AddProduct() {
           ? "Created. Open the product to add images."
           : !check.ok
             ? "Fix the problems listed above."
-            : PROD && typed !== CONFIRM_PHRASE
-              ? `Type ${CONFIRM_PHRASE} to create it in PRODUCTION.`
-              : null;
+            : null;
 
   const create = async () => {
     setShowErrors(true);
@@ -116,10 +114,10 @@ export function AddProduct() {
         commercialWriteTarget,
       );
       setResult(outcome);
-      setTyped("");
     } finally {
       running.current = false;
       setBusy(false);
+      setConfirmOpen(false);
     }
   };
 
@@ -368,14 +366,36 @@ export function AddProduct() {
           </ul>
         )}
         <div className="spec-upload-actions">
-          {PROD && !result?.productId && (
-            <input type="text" value={typed} placeholder={CONFIRM_PHRASE} onChange={(event) => setTyped(event.target.value)} disabled={busy || !check.ok} aria-label="PRODUCTION confirmation" />
-          )}
-          <button type="button" className="admin-primary" disabled={Boolean(blocker) || busy} onClick={() => void create()}>
+          <button
+            type="button"
+            className="admin-primary"
+            disabled={Boolean(blocker) || busy || confirmOpen}
+            onClick={() => {
+              setShowErrors(true);
+              if (!blocker && !busy) setConfirmOpen(true);
+            }}
+          >
             {busy ? "Creating…" : `Create product in ${target.environment ? target.environment.toUpperCase() : "—"}`}
           </button>
         </div>
         {blocker && <small>{blocker}</small>}
+        {confirmOpen && !blocker && (
+          <div className="bulk-images-dialog-backdrop">
+            <div className={`bulk-images-dialog${PROD ? " production" : ""}`} role="dialog" aria-modal="true" aria-labelledby="add-product-confirm-title">
+              {PROD && <div className="bulk-images-prod-banner">PRODUCTION</div>}
+              <h3 id="add-product-confirm-title">Create “{check.title || input.title}”?</h3>
+              <p>
+                {input.variants.length} variant{input.variants.length === 1 ? "" : "s"} · saved as Draft in {target.environment ? target.environment.toUpperCase() : "—"}. The server checks everything again before saving.
+              </p>
+              <div className="bulk-images-dialog-actions">
+                <button type="button" className="admin-secondary" disabled={busy} onClick={() => setConfirmOpen(false)}>Cancel</button>
+                <button type="button" className="admin-primary" disabled={busy} onClick={() => void create()}>
+                  {busy ? "Creating…" : "Confirm & Create"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {result && (
           <div className="spec-upload-result">
             <p className={result.status === "created" ? "" : "admin-error"}>

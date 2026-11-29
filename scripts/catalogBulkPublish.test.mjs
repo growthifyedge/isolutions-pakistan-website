@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { buildPublishPreview, publishConfirmationPhrase, publishConfirmationSatisfied, runBulkPublish } from "../src/lib/bulkPublish.ts";
+import { buildPublishPreview, publishConfirmationAllowed, runBulkPublish } from "../src/lib/bulkPublish.ts";
 import { createSubmitLatch } from "../src/lib/bulkImageUpload.ts";
 import {
   catalogPublishSelection,
@@ -161,13 +161,12 @@ test("12. publishing writes only publication_status and verifies prices, variant
   }
 });
 
-test("7. nothing publishes without confirmation; PROD needs the typed phrase with the exact count; unknown environment is blocked", async () => {
-  assert.equal(publishConfirmationSatisfied("production", "", 6), false);
-  assert.equal(publishConfirmationSatisfied("production", "PUBLISH 5", 6), false);
-  assert.equal(publishConfirmationSatisfied("production", publishConfirmationPhrase(6), 6), true);
-  assert.equal(publishConfirmationSatisfied("development", "", 6), true);
-  assert.equal(publishConfirmationSatisfied(null, "PUBLISH 6", 6), false);
-  assert.equal(publishConfirmationSatisfied("development", "", 0), false, "nothing ready -> nothing to confirm");
+test("7. nothing publishes without the Confirm & Publish click; no typed phrase in any environment; unknown environment / nothing ready is blocked", async () => {
+  assert.equal(publishConfirmationAllowed("production", 6), true);
+  assert.equal(publishConfirmationAllowed("development", 6), true);
+  assert.equal(publishConfirmationAllowed(null, 6), false);
+  assert.equal(publishConfirmationAllowed("production", 0), false, "nothing ready -> nothing to confirm");
+  assert.equal(publishConfirmationAllowed("development", 0), false);
   const db = fakeDb();
   const preview = await previewFor(db, ["android"]);
   const blocked = await runBulkPublish(preview, { ...db.deps, supabaseUrl: PROD_URL, buildMode: "development" });
@@ -210,7 +209,13 @@ test("static: the Catalog reuses the existing validator and engine, adds no vali
   assert.match(panel, /validateForPublication\(client, productId\)/, "Validate Selected uses the existing RPC adapter");
   assert.match(panel, /runBulkPublish\(preview, \{[^}]*publishDbDeps\(client\)/, "Publish Selected uses the existing engine and its only write");
   assert.match(panel, /loadPublishProducts\(client\)/, "statuses are re-read, not taken from the cached list");
-  assert.match(panel, /publishConfirmationSatisfied\(target\.environment, typed, preview\.totals\.ready\)/, "publish() re-checks the confirmation");
+  assert.match(panel, /publishConfirmationAllowed\(target\.environment, preview\.totals\.ready\)/, "publish() re-checks environment and ready count");
+  // Owner decision 2026-11-29: popup with the count, Cancel and Confirm & Publish; no typed phrase.
+  assert.doesNotMatch(panel, /typed|setTyped|publishConfirmationPhrase|bulk-images-typed|Type PUBLISH/);
+  assert.match(panel, /Publish \{totals\.ready\} product\(s\)\?/);
+  assert.match(panel, /disabled=\{running\} onClick=\{\(\) => setConfirming\(false\)\}>Cancel</);
+  assert.match(panel, /disabled=\{running \|\| !publishConfirmationAllowed\(target\.environment, totals\.ready\)\} onClick=\{\(\) => void publish\(\)\}/);
+  assert.match(panel, /Confirm &amp; Publish/);
   assert.match(panel, /publishLatch\.current\.tryAcquire\(\)/);
   assert.match(panel, /validateLatch\.current\.tryAcquire\(\)/);
   assert.doesNotMatch(panel, /\.from\("products"\)\.update|\.rpc\("/, "the panel makes no direct writes / RPCs");

@@ -156,3 +156,18 @@ test("Editor wiring: live phones / tablets / MacBooks never send validator colum
   // Duplicate variants are refused before the insert, for every category.
   assert.match(editor.match(/const addVariant = async [\s\S]*?\n  \};/)[0], /This variant already exists on the product/);
 });
+
+test("Add Product: no CREATE PRODUCT typed phrase; Cancel / Confirm & Create dialog; one create at a time", () => {
+  const page = readFileSync("src/admin/AddProduct.tsx", "utf8");
+  assert.doesNotMatch(page, /CREATE PRODUCT|CONFIRM_PHRASE|setTyped|PRODUCTION confirmation/, "no typed confirmation");
+  assert.match(page, /role="dialog" aria-modal="true" aria-labelledby="add-product-confirm-title"/);
+  assert.match(page, /disabled=\{busy\} onClick=\{\(\) => setConfirmOpen\(false\)\}>Cancel</);
+  assert.match(page, /disabled=\{busy\} onClick=\{\(\) => void create\(\)\}/);
+  assert.match(page, /\{busy \? "Creating…" : "Confirm & Create"\}/);
+  // The dialog only opens when every check passes; create() still re-checks and holds a single-run latch.
+  assert.match(page, /if \(!blocker && !busy\) setConfirmOpen\(true\)/);
+  assert.match(page, /if \(!supabase \|\| blocker \|\| running\.current\) return;\s*running\.current = true;/);
+  assert.match(page, /runManualCreate\(\s*check,/, "the same create path (apply_catalog_bulk_import_v2 via runManualCreate)");
+  // Any edit closes the dialog so the confirmed form is the one saved.
+  assert.match(page, /setInput\(\(current\) => \(\{ \.\.\.current, \.\.\.patch \}\)\);\s*setConfirmOpen\(false\);/);
+});
