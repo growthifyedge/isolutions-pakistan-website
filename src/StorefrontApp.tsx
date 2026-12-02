@@ -62,6 +62,8 @@ import {
 } from "./lib/catalog";
 import { initialPdpSelection, mediaForVariant, variantForMedia } from "./lib/pdpMediaSync";
 import { colourSwatch } from "./lib/colourSwatches";
+import { CookieConsent } from "./CookieConsent";
+import { openCookieSettings } from "./lib/cookieConsent";
 import { buildMobilePhoneMenu, fallbackMobilePhoneMenu, loadMobilePhoneBrands, readCachedMobilePhoneBrands } from "./lib/mobilePhoneMenu";
 import { askSellerWhatsappUrl, isIphoneProduct, pdpProductInformation, pdpWarrantyText } from "./lib/pdpCustomerFacts";
 import { descriptionParagraphs, gadgetDeliveryInfo, gadgetWhatsappOrderUrl, isGadgetProduct } from "./lib/pdpDescription";
@@ -1221,6 +1223,7 @@ function Footer() {
             <a href="/return-policy">Return Policy</a>
             <a href="/privacy-policy">Privacy Policy</a>
             <a href="/terms-and-conditions">Terms &amp; Conditions</a>
+            <button type="button" className="storefront-footer-cookie-settings" onClick={openCookieSettings}>Cookie Settings</button>
           </nav>
 
           <section className="storefront-footer-connect" aria-label="Social media and payment methods">
@@ -1280,6 +1283,7 @@ function Layout({
       <Header taxonomy={taxonomy} />
       <main>{children}</main>
       <Footer />
+      <CookieConsent />
       <a
         className="storefront-whatsapp-contact"
         href={storefrontContact.whatsappUrl}
