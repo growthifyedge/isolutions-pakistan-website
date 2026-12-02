@@ -48,6 +48,41 @@ const PHRASES: Record<string, string> = {
   "black titanium": metal("#2E2E30", "#4A4A4D"),
   "white titanium": metal("#E6E4DF", "#F7F6F2"),
   "blue titanium": metal("#3E4B5C", "#66768A"),
+  // Owner-approved 2026-12-02 (PROD catalogue review + manufacturer names).
+  // "Glacier" alone is mapped as a whole name only (iPhone 18 Pro Max Glacier Blue); it is not a colour word,
+  // so names like "Glacier White" still resolve through their last colour word.
+  glacier: "#C9DDE8",
+  "glacier blue": "#C9DDE8",
+  "dark grey": "#4A4D52",
+  "dark gray": "#4A4D52",
+  "light grey": "#C9CCD0",
+  "light gray": "#C9CCD0",
+  "titanium grey": metal("#6B6E72", "#9A9DA1"),
+  "titanium gray": metal("#6B6E72", "#9A9DA1"),
+  "marble grey": "#C9C9C4",
+  "marble gray": "#C9C9C4",
+  "deep blue": "#2E3A55",
+  "cosmic orange": "#E8712F",
+  "mist blue": "#A9BED3",
+  "sierra blue": "#A7C1D9",
+  "alpine green": "#4E5D4A",
+  "deep purple": "#594F63",
+  "pacific blue": "#2E4A5E",
+  "midnight green": "#4E5851",
+  "product red": "#BF0013",
+  "amber yellow": "#F2C14E",
+  "titanium silverblue": metal("#8FA3B5", "#C3D0DB"),
+  "titanium silver blue": metal("#8FA3B5", "#C3D0DB"),
+  "titanium violet": metal("#8C82A6", "#B9B0CF"),
+  "titanium yellow": metal("#D9C88E", "#EEE3B9"),
+  "titanium green": metal("#7E8C7A", "#AEBAA9"),
+};
+
+// Spelling variants of single colour words (looked up before WORDS).
+const WORD_ALIASES: Record<string, string> = {
+  lavendar: "lavender",
+  voilet: "violet",
+  golden: "gold",
 };
 
 // Single colour words (the last recognised word of a name wins: "Royal Orange" → orange).
@@ -104,7 +139,34 @@ const WORDS: Record<string, string> = {
   obsidian: "#1A1A1D",
   onyx: "#15161A",
   natural: "#D8CFC1",
+  // Owner-approved 2026-12-02.
+  burgundy: "#800020",
+  maroon: "#800000",
+  wine: "#722F37",
+  crimson: "#DC143C",
+  magenta: "#C2185B",
+  plum: "#6E3B5B",
+  sage: "#9CAF88",
+  turquoise: "#30C5C1",
+  ultramarine: "#3F57C8",
+  ivory: "#F6F1E3",
+  pearl: "#EAE6DD",
+  sand: "#D8C3A0",
+  desert: "#C8AE90",
+  khaki: "#BDB38A",
+  tan: "#C69C6D",
+  mocha: "#6F4E37",
+  coffee: "#6F4E37",
+  chocolate: "#5A3825",
+  amber: "#F2B33D",
+  mustard: "#D8A31A",
+  lemon: "#F5E663",
 };
+
+// Whole names also match with spaces removed ("Skyblue" = "Sky Blue", "Icyblue" = "Icy Blue").
+const COMPACT_PHRASES: Record<string, string> = Object.fromEntries(
+  Object.entries(PHRASES).map(([name, fill]) => [name.replace(/ /g, ""), fill]),
+);
 
 const NEUTRAL = "repeating-linear-gradient(135deg, #E4E7E5 0 4px, #F4F5F4 4px 8px)";
 
@@ -122,10 +184,13 @@ const swatch = (fill: string): ColourSwatch => ({ fill, light: luminance(fill) >
 export function colourSwatch(name: string | null | undefined): ColourSwatch {
   const key = String(name ?? "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
   if (!key) return { fill: NEUTRAL, light: true, known: false };
-  if (PHRASES[key]) return swatch(PHRASES[key]);
+  if (Object.hasOwn(PHRASES, key)) return swatch(PHRASES[key]);
+  const compact = key.replace(/ /g, "");
+  if (Object.hasOwn(COMPACT_PHRASES, compact)) return swatch(COMPACT_PHRASES[compact]);
   const words = key.split(" ");
   for (let at = words.length - 1; at >= 0; at -= 1) {
-    if (WORDS[words[at]]) return swatch(WORDS[words[at]]);
+    const word = Object.hasOwn(WORD_ALIASES, words[at]) ? WORD_ALIASES[words[at]] : words[at];
+    if (Object.hasOwn(WORDS, word)) return swatch(WORDS[word]);
   }
   return { fill: NEUTRAL, light: true, known: false };
 }
