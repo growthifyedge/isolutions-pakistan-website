@@ -1,6 +1,8 @@
 # iSolutions Pakistan Website — Project Handover
 
-**Latest: 2026-11-30 CONSOLIDATED STATUS — Mobile Phones mega menu (four-column Home Gadgets layout + responsive height) LIVE on DEV + PROD** — PROD Worker `5086835e` (rollback `112f0ecc`); DEV Worker `6f8cc896` (rollback `8cc112a0`); code commit `8bb615b` = PROD (pushed); release baseline `E:\iso-export-megamenu-1130-src`; no migration (DEV = PROD = 84 applied). Five PROD test orders: Owner-reported cleanup, VERIFIED 2 cancelled + trashed, 3 active, 0 deleted. 39 protected uncommitted entries. See the ★★★★★★★ section below — it is the complete current status.
+**Latest: 2026-12-02 CHECKPOINT — PDP colour swatch mapping LIVE on DEV + PROD** — PROD Worker `c9bce5db` (rollback `5086835e`); DEV Worker `4e9d937d` (rollback `6f8cc896`); code commit `bdf4329` = PROD (pushed); release baseline `E:\iso-export-swatches-1202-src`; no migration (DEV = PROD = 84 applied). Protected uncommitted entries: **40** (the 39 listed + `bundle_offers_catalogue.csv`, see §5 of the new section). See the ★★★★★★★★ section below — it is the current status; the 2026-11-30 consolidated section stays authoritative for everything it does not supersede.
+
+**Previous: 2026-11-30 CONSOLIDATED STATUS — Mobile Phones mega menu (four-column Home Gadgets layout + responsive height) LIVE on DEV + PROD** — PROD Worker `5086835e` (rollback `112f0ecc`); DEV Worker `6f8cc896` (rollback `8cc112a0`); code commit `8bb615b` = PROD (pushed); release baseline `E:\iso-export-megamenu-1130-src`; no migration (DEV = PROD = 84 applied). Five PROD test orders: Owner-reported cleanup, VERIFIED 2 cancelled + trashed, 3 active, 0 deleted. 39 protected uncommitted entries. See the ★★★★★★★ section below — it is the complete current status.
 
 **Previous: 2026-11-29 RELEASE — Orders Trash / Restore / Owner-only Permanent Delete + bulk order actions LIVE on DEV + PROD** — migration `202611300001_order_trash` applied to DEV and PROD (recorded); PROD Worker `112f0ecc` (rollback `06161ff6`); DEV Worker `8cc112a0`; release commit `d155770` (8 files) pushed; release baseline `E:\iso-export-ordertrash-1129-src`. See the ★★★★★★ section below.
 
@@ -9,6 +11,50 @@
 **Previous:** **2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED** — 25 new products published (54/54 variants incl. corrected Vivo Y32), 281 specs / 36 products verified, 167/167 updates, 67/77 hides (10 deferred by Owner, parents Draft), 20/20 unpublishes, 15/15 new variants; blank tablet warranty accepted by Owner. Git code commit `72ded97` = PROD Worker `99836894` (pushed). No migration or deploy. Pending: circular colour swatches, remove Add Product + Bulk Publish typed confirmations, dynamic brand mega menu, Orders Delete/Trash/Restore/Permanent Delete. Details in the section directly below.
 
 **Previous: 2026-11-29 PROD CATALOGUE CHECKPOINT (Owner STOP)** — superseded by the final checkpoint below (kept as history).
+
+## ★★★★★★★★ 2026-12-02 CHECKPOINT — PDP COLOUR SWATCH MAPPING LIVE ON DEV + PROD — AUTHORITATIVE FOR DEPLOYS, GIT, RELEASE BASELINE AND PROTECTED ENTRIES (supersedes §1, §2, §8, §9 count and the fresh-session start of the 2026-11-30 section; every other part of that section remains current)
+
+> Written for a fresh GPT or Claude session. Labels as in the 2026-11-30 section (**VERIFIED** / **OWNER-REPORTED** / **UNVERIFIED**). On 2026-12-02 Claude made **no database write and no migration**; the only database access was a read-only SELECT of `product_variants.color_finish` through the public storefront key (PROD and DEV).
+
+### 1. Released 2026-12-02 (VERIFIED)
+**PDP colour swatch mapping** (`src/lib/colourSwatches.ts`, display only — stored colour names are never changed):
+- **PROD names that showed the striped fallback:** Burgundy `#800020`, Glacier `#C9DDE8` (also "Glacier Blue"; whole-name match only, so "Glacier White" still resolves to white), Skyblue → existing Sky Blue mapping.
+- **Corrected:** Dark Grey / Dark Gray `#4A4D52` (was the plain grey), Titanium Grey / Gray metallic grey gradient (`#6B6E72` → `#9A9DA1`).
+- **Added names:** Deep Blue, Cosmic Orange, Mist Blue, Sierra Blue, Alpine Green, Deep Purple, Pacific Blue, Midnight Green, (PRODUCT)RED, Marble Grey, Amber Yellow, Light Grey, Titanium Silverblue / Violet / Yellow / Green.
+- **Added colour words:** burgundy, maroon, wine, crimson, magenta, plum, sage, turquoise, ultramarine, ivory, pearl, sand, desert, khaki, tan, mocha, coffee, chocolate, amber, mustard, lemon.
+- **Matching:** case/punctuation-insensitive (unchanged); whole names also match with spaces removed ("Skyblue" = "Sky Blue"); spelling aliases Lavendar, Voilet, Golden.
+- **Unchanged:** all existing mappings, circular swatch design, selection and out-of-stock behaviour; striped fallback for unknown names. Ambiguous standalone names (Mist, Frost, Aurora, Nebula, Haze, Dawn, Twilight, Phantom) deliberately stay striped.
+- **Coverage:** every named colour stored in PROD (38 distinct names among 595 visible variants) now maps to a swatch; the 213 accessory variants with no colour show no swatch row (unchanged).
+- **Checks:** `colourSwatches` + `colourChoices` tests 14/14 pass (new tests included); `tsc` clean; localhost PDP (DEV data, Apple iPhone 18 Pro Max): Burgundy swatch `rgb(128,0,32)`, Natural / Icyblue unchanged, selection works, no console errors. Glacier, Skyblue, Dark Grey and Titanium Grey exist only in PROD → verified at function level only. **Owner visual QA on DEV/PROD — UNVERIFIED.**
+
+### 2. Current deployments (VERIFIED 2026-12-02)
+| Target | Worker | Live version | Rollback reference |
+|---|---|---|---|
+| **DEV** https://dev.isolutionspakistan.com | `isolutions-pakistan-dev` (`deploy/cloudflare-dev/wrangler.dev.jsonc`) | **`4e9d937d-3496-4bec-a315-4ec99dde7177`** | `6f8cc896-db77-4902-a7a7-30fccde7cbff` → `npx wrangler@4.150.0 rollback 6f8cc896-db77-4902-a7a7-30fccde7cbff --config deploy/cloudflare-dev/wrangler.dev.jsonc` from `E:\iso-export-megamenu-1130-src` |
+| **PROD** https://isolutionspakistan.com | `isolutions-pakistan-test` (`wrangler.jsonc`) | **`c9bce5db-18da-4b21-aaef-40fb2cc5b059`** — entry **`index-BKGXqbdw.js`** (VERIFIED served live, byte-identical to the export build) | `5086835e-714d-4fac-b66c-474ead29b654` → `npx wrangler@4.150.0 rollback 5086835e-714d-4fac-b66c-474ead29b654` from `E:\iso-export-megamenu-1130-src`. Older: `112f0ecc…` (Orders Trash) |
+- **Release baseline (the ONLY source for the next deploy): `E:\iso-export-swatches-1202-src`** = `E:\iso-export-megamenu-1130-src` (robocopy excluding node_modules, dist, .wrangler, .firebase, *.tsbuildinfo, .env.local) + exactly `src/lib/colourSwatches.ts` and `scripts/colourSwatches.test.mjs` (`diff -rq` VERIFIED: only those two differ). `node_modules` = junction to `E:\iso-export-s26fe-final-1124-src\node_modules` (do not delete that folder). Its `dist/` = the PROD build. The previous baseline `E:\iso-export-megamenu-1130-src` is kept unchanged for rollback.
+- **Build guards (VERIFIED):** DEV build (`.env.local` copied in → `npm run build:dev` → removed) → DEV guard OK (`acwatgxkcyrdxpcljxjb`), PROD guard exit 1. PROD build (`npm run build:prod`, no `.env.local`) → PROD guard OK (`nlxfwppywxumymbjkvwt`), DEV guard exit 1.
+- **PROD chunk comparison vs previous live dist:** only the entry changed (1,094,231 → 1,095,674 bytes); AdminApp, PromoPopup, StaffApp, catalogWorkbook, promoPopup, refresh-cw renamed with identical sizes (entry-hash import only); CSS byte-identical.
+- **Live checks:** DEV `/` and `/product/apple-iphone-18-pro-max` 200 with Basic Auth, 401 without; entry byte-identical. PROD `/`, `/shop`, `/product/apple-iphone-18-pro-max`, `/admin/login` 200.
+- No migration; rollback needs no DB action.
+
+### 3. Git (VERIFIED 2026-12-02)
+- Branch **`feature/checkout-orders-shipping`**, pushed to `origin` (no force push). Code commit **`bdf4329`** = exactly `src/lib/colourSwatches.ts` + `scripts/colourSwatches.test.mjs` = PROD. The docs commit containing this section sits on top. Previous: `f463bbe` (docs), `8bb615b` (mega menu code).
+- Check: `git --work-tree=E:\iso-export-swatches-1202-src diff --ignore-cr-at-eol --stat bdf4329 -- . ':!*.md'` should be empty (Git = PROD).
+
+### 4. Database
+- Unchanged: DEV = PROD = 84 applied migrations, last `202611300001_order_trash`; `202611270001_stock_list_mappings.sql` still untracked and never applied (never run plain `db push`).
+
+### 5. Protected uncommitted work — now 40 `git status` entries (VERIFIED 2026-12-02)
+- **39 → 40 explained (nothing modified or deleted):** the 39 entries listed in §9 of the 2026-11-30 section are unchanged, plus **`bundle_offers_catalogue.csv`** (untracked, repository root, 25,665 bytes, 255 lines, created 2026-11-30 01:08 — after the 2026-11-30 docs commit at 00:40, so it was never counted). It is a product/variant/price/stock export (contains cost and selling prices) — **never commit**; keeping or deleting it is an Owner decision.
+- Exact set: 4 modified (`src/admin/AdminApp.tsx`, `src/lib/stockListDelta.ts`, `scripts/androidSmartStockUpdate.test.mjs`, `scripts/specificationBulkUpload.test.mjs`) + 36 untracked (the 35 listed before + `bundle_offers_catalogue.csv`). HOLD files (`colourAliases.ts`, `stockListDelta.ts`) untouched.
+
+### 6. Pending (additions to the 2026-11-30 §11 list)
+- Owner visual QA of the new swatches on DEV/PROD (UNVERIFIED).
+- Owner decision: `bundle_offers_catalogue.csv` (keep untracked / delete).
+
+### 7. Fresh-session start (read-only) — replaces the 2026-11-30 version
+`git log --oneline -3` (expect the docs commit on `bdf4329`), `git status --porcelain | wc -l` (expect **40**), `npx wrangler@4.150.0 deployments status` from `E:\iso-export-swatches-1202-src` (expect `c9bce5db…`), and with `--config deploy/cloudflare-dev/wrangler.dev.jsonc` (expect `4e9d937d…`). Stop and report on any difference.
 
 ## ★★★★★★★ 2026-11-30 CONSOLIDATED PROJECT STATUS — MOBILE PHONES MEGA MENU LIVE ON DEV + PROD — AUTHORITATIVE FOR EVERYTHING (code, deploys, Git, migrations, catalogue summary, open items, rules). Older sections below are history; where they differ, THIS section wins.
 
