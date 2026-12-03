@@ -4970,23 +4970,69 @@ const policyPages: Record<string, PolicyContent> = {
   },
   "/privacy-policy": {
     title: "Privacy Policy",
-    intro: "How iSolutions Pakistan handles information provided through the current website experience.",
+    intro: "How iSolutions Pakistan handles information you provide through this website, the cookies and similar technologies it uses, and the choices you have about them.",
     sections: [
       {
         heading: "Information you provide",
-        paragraphs: ["The website may collect contact details and the information you include in contact or order enquiries. Newsletter subscriptions collect the email address submitted through the subscription form."],
+        paragraphs: [
+          "When you place an order, checkout collects your name, phone number, email address, city, delivery address and area or landmark, any order notes, your payment and shipping choices, any coupon code you enter, and the products you order. This information is used to process, deliver and support your order and to contact you about it.",
+          "The website may also collect contact details and the information you include in contact enquiries. Newsletter subscriptions collect the email address submitted through the subscription form.",
+        ],
       },
       {
         heading: "How information is used",
-        paragraphs: ["Submitted information may be used to respond to enquiries, support customer communication, manage newsletter subscription status, improve the service and maintain website security."],
+        paragraphs: ["Submitted information may be used to process and deliver orders, respond to enquiries, support customer communication, manage newsletter subscription status, improve the service and maintain website security."],
       },
       {
         heading: "Protected access",
-        paragraphs: ["Contact enquiries and newsletter subscriber records are not publicly browseable. Administrative access is restricted through the website's protected admin controls."],
+        paragraphs: ["Orders, contact enquiries and newsletter subscriber records are not publicly browseable. Administrative access is restricted through the website's protected admin controls."],
+      },
+      {
+        heading: "Cookies and similar technologies",
+        paragraphs: [
+          "This website stores small pieces of information in your browser so the store works, such as your cart, your wishlist, recent searches, your order confirmation during your visit and your cookie choice. This information is kept in your browser on your device and is not used to identify you. Some of it is sent to us when you use the related feature, for example your cart items when you place an order.",
+        ],
+      },
+      {
+        heading: "Cookie categories",
+        paragraphs: [
+          "Essential (always on): needed for the site to work, including the cart, checkout, order confirmation, security and remembering your cookie choice. These cannot be switched off.",
+          "Analytics (off unless you allow it): helps us understand how visitors use the site, such as pages viewed and device type, so we can improve it.",
+          "Marketing (off unless you allow it): helps us measure our advertising and show relevant offers on other platforms.",
+          "Analytics and Marketing stay switched off until you choose to allow them.",
+        ],
+      },
+      {
+        heading: "Your consent choices",
+        paragraphs: [
+          "When you first visit, a banner asks for your choice: Accept All, Reject All, or Manage Preferences to choose each category. Rejecting is as easy as accepting, and the site works fully either way. Your choice is saved in your browser, so it applies to this browser and device.",
+        ],
+      },
+      {
+        heading: "Changing or withdrawing your consent",
+        paragraphs: [
+          "You can change or withdraw your choice at any time from Cookie Settings in the website footer. Reject All switches off Analytics and Marketing straight away. Clearing your browser's site data also removes your choice, and the banner will ask again on your next visit. Withdrawing consent stops future collection; it does not affect information collected while consent was given.",
+        ],
+      },
+      {
+        heading: "Analytics and marketing tools",
+        paragraphs: [
+          "Currently active: none. No analytics or advertising tools are running on this website.",
+          "Planned: we may add the following free tools. Each will run only if you have allowed the matching category, and we will update this section before a tool goes live.",
+          "Google Tag Manager: loads the tools below according to your cookie choices.",
+          "Google Analytics 4 (Analytics): pages viewed, approximate location, device and browser, how you arrived on the site, and later store actions such as viewing a product, adding to cart and completed purchases.",
+          "Microsoft Clarity (Analytics): usage insights such as heatmaps and session replays of how pages are used. Clarity applies privacy masking that hides text you type into forms and other sensitive content by default; it is not a guarantee of complete anonymity.",
+          "Meta Pixel (Marketing): measures our Facebook and Instagram advertising and helps show relevant offers.",
+          "We will not intentionally send your name, phone number, email address or delivery address to these tools. They are provided by Google, Microsoft and Meta, which process data under their own privacy policies.",
+        ],
       },
       {
         heading: "Privacy enquiries",
         paragraphs: ["Use the Contact Us page if you have a question about information submitted through the website."],
+      },
+      {
+        heading: "Policy updates",
+        paragraphs: ["We may update this policy when the website changes. Last updated: 4 December 2026."],
       },
     ],
   },
