@@ -1,6 +1,8 @@
 # iSolutions Pakistan — Project Handoff
 
-**Latest: 2026-12-03 CONSOLIDATED STATUS — Cookie Consent Banner LIVE on DEV + PROD** — PROD Worker `b3e6b78d` (rollback `c9bce5db`); DEV Worker `c627edd9` (rollback `4e9d937d`); code commit `14542a3` = PROD (pushed); release baseline `E:\iso-export-cookieconsent-1203-src`; no migration (DEV = PROD = 84 applied). 40 protected uncommitted entries. Next tasks (in order): 1) Promotional Popup Cancel/Confirm dialog, 2) Product Images Hide/Show, 3) Digital Marketing (Privacy Policy → Consent Mode v2 → GTM/GA4). See the ★★★★★★★★★ section below — it is the complete current status.
+**Latest: 2026-12-03 CHECKPOINT — Task 01 Promotional Popup Cancel/Confirm dialog LIVE on DEV + PROD** — PROD Worker `968e1073` (rollback `b3e6b78d`); DEV Worker `465363bc` (rollback `c627edd9`); code commit `8b40c00` = PROD (pushed); release baseline `E:\iso-export-popupconfirm-1203-src`; no migration (DEV = PROD = 84 applied). 40 protected uncommitted entries. Next tasks (in order): 2) Product Images Hide/Show, 3) Digital Marketing (Privacy Policy → Consent Mode v2 → GTM/GA4). See the ★★★★★★★★★★ section below; the ★★★★★★★★★ 2026-12-03 consolidated section stays authoritative for everything it does not supersede.
+
+**Previous: 2026-12-03 CONSOLIDATED STATUS — Cookie Consent Banner LIVE on DEV + PROD** — PROD Worker `b3e6b78d` (rollback `c9bce5db`); DEV Worker `c627edd9` (rollback `4e9d937d`); code commit `14542a3` = PROD (pushed); release baseline `E:\iso-export-cookieconsent-1203-src`; no migration (DEV = PROD = 84 applied). 40 protected uncommitted entries. Next tasks (in order): 1) Promotional Popup Cancel/Confirm dialog, 2) Product Images Hide/Show, 3) Digital Marketing (Privacy Policy → Consent Mode v2 → GTM/GA4). See the ★★★★★★★★★ section below — it is the complete current status.
 
 **Previous: 2026-12-02 CHECKPOINT — PDP colour swatch mapping LIVE on DEV + PROD** — PROD Worker `c9bce5db` (rollback `5086835e`); DEV Worker `4e9d937d` (rollback `6f8cc896`); code commit `bdf4329` = PROD (pushed); release baseline `E:\iso-export-swatches-1202-src`; no migration (DEV = PROD = 84 applied). Protected uncommitted entries: **40** (the 39 listed + `bundle_offers_catalogue.csv`, see §5 of the new section). See the ★★★★★★★★ section below — it is the current status; the 2026-11-30 consolidated section stays authoritative for everything it does not supersede.
 
@@ -13,6 +15,39 @@
 **Previous:** **2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED** — 25 new products published (54/54 variants incl. corrected Vivo Y32), 281 specs / 36 products verified, 167/167 updates, 67/77 hides (10 deferred by Owner, parents Draft), 20/20 unpublishes, 15/15 new variants; blank tablet warranty accepted by Owner. Git code commit `72ded97` = PROD Worker `99836894` (pushed). No migration or deploy. Pending: circular colour swatches, remove Add Product + Bulk Publish typed confirmations, dynamic brand mega menu, Orders Delete/Trash/Restore/Permanent Delete. Details in the section directly below.
 
 **Previous: 2026-11-29 PROD CATALOGUE CHECKPOINT (Owner STOP)** — superseded by the final checkpoint below (kept as history).
+
+## ★★★★★★★★★★ 2026-12-03 CHECKPOINT — TASK 01 PROMOTIONAL POPUP CANCEL/CONFIRM DIALOG LIVE ON DEV + PROD — AUTHORITATIVE FOR DEPLOYS, GIT, RELEASE BASELINE AND PENDING TASKS (supersedes §2, §5, §8 and §11 of the 2026-12-03 consolidated section below; every other part of that section remains current)
+
+> Labels as below (**VERIFIED** / **OWNER-REPORTED** / **UNVERIFIED**). No database write, no migration, no change to the live popup setting.
+
+### 1. Release (VERIFIED) — Task 01 Promotional Popup typed-confirmation removal
+- Admin → Marketing → Promotional popup: the **`SAVE POPUP` typed confirmation is removed**. **Save** now opens the shared Cancel / Confirm dialog (same `bulk-images-dialog` pattern as Add Product and Catalog Bulk Publish): red **PRODUCTION** banner on Production, text states whether the popup will be ON or OFF, buttons **Cancel** / **Confirm & Save**.
+- Cancel closes the dialog and changes nothing (form edits stay). Confirm is protected against duplicate submissions (in-flight ref + both buttons disabled, "Saving…"); the dialog closes when the save finishes.
+- Unchanged: Owner-only access (client message + server check), every save blocker (validation, browser-only image, unchanged setting), image upload, destination link, ON/OFF, desktop/mobile preview, homepage preview, save RPC.
+- File: `src/admin/PromoPopupSetting.tsx` only (commit `8b40c00`).
+- Checks: `tsc` clean; localhost harness with mocked database (Development + Production labels): no typed field; unchanged → Save disabled; ON → dialog with PRODUCTION banner; Cancel → 0 saves; double-click Confirm → exactly 1 save; success message + "Live now: ON"; non-Owner → Save disabled. **Owner QA on DEV/PROD — UNVERIFIED.**
+
+### 2. Current deployments (VERIFIED 2026-12-03)
+| Target | Live version | Rollback reference |
+|---|---|---|
+| **DEV** `isolutions-pakistan-dev` (`--config deploy/cloudflare-dev/wrangler.dev.jsonc`) | **`465363bc-bc0d-4261-acfc-97f2cf0fa345`** — entry `index-st2SvHqF.js`, `AdminApp-CU78tPdk.js` served byte-identical to the export build | `c627edd9-2b5b-4175-9102-80dd92221794` (cookie consent) → `npx wrangler@4.150.0 rollback c627edd9-2b5b-4175-9102-80dd92221794 --config deploy/cloudflare-dev/wrangler.dev.jsonc` from `E:\iso-export-cookieconsent-1203-src` |
+| **PROD** `isolutions-pakistan-test` | **`968e1073-603e-44ae-a9db-b62fa9e9200b`** — entry **`index-BvVu540u.js`**, **`AdminApp-D8OJ8JBj.js`** (both VERIFIED served byte-identical), CSS `index-D6o3STb1.css` unchanged | `b3e6b78d-cedd-40d2-a087-f181d38afd91` (cookie consent) → `npx wrangler@4.150.0 rollback b3e6b78d-cedd-40d2-a087-f181d38afd91` from `E:\iso-export-cookieconsent-1203-src` |
+- **Release baseline (the ONLY source for the next deploy): `E:\iso-export-popupconfirm-1203-src`** = `E:\iso-export-cookieconsent-1203-src` + exactly `src/admin/PromoPopupSetting.tsx` (`diff -rq` VERIFIED). `node_modules` = junction to `E:\iso-export-s26fe-final-1124-src\node_modules`. Its `dist/` = the PROD build. Previous baselines kept for rollback.
+- **Guards (VERIFIED):** DEV build → DEV guard OK (`acwatgxkcyrdxpcljxjb`), PROD guard exit 1; PROD build → PROD guard OK (`nlxfwppywxumymbjkvwt`), DEV guard exit 1.
+- **PROD build vs previous live dist:** only `AdminApp` changed size (468,488 → 469,268 bytes); entry JS 1,102,758 bytes and all other chunks identical in size (hash renames only).
+- **Live checks:** DEV `/`, `/admin/login`, `/admin/marketing/popup` 200 with Basic Auth, 401 without; served AdminApp contains "Confirm & Save" and no "SAVE POPUP". PROD `/`, `/shop`, `/checkout`, `/admin/login`, `/staff` 200; served AdminApp contains "Confirm & Save", no "SAVE POPUP". Live popup setting not touched.
+
+### 3. Git (VERIFIED 2026-12-03)
+- Code commit **`8b40c00`** (1 file) = PROD: `git --work-tree=E:\iso-export-popupconfirm-1203-src diff --ignore-cr-at-eol --stat 8b40c00 -- . ':!*.md'` = **empty**. The docs commit containing this section sits on top; branch `feature/checkout-orders-shipping` pushed (no force push).
+- Protected uncommitted entries: **40** (unchanged list, §6 below).
+
+### 4. NEXT PENDING TASKS — in this order (none started; each needs its own Owner approval)
+1. ~~Promotional Popup Cancel/Confirm~~ — **DONE** (this checkpoint).
+2. **Product Images** — add **Hide / Show** for product images **without deleting** any image.
+3. **Resume Digital Marketing** — Privacy Policy update → Google Consent Mode v2 → GTM + GA4 (details in §8 below).
+
+### 5. Fresh-session start (read-only)
+`git log --oneline -3` (expect the docs commit on `8b40c00`), `git status --porcelain | wc -l` (expect **40**), `npx wrangler@4.150.0 deployments status` from `E:\iso-export-popupconfirm-1203-src` (expect `968e1073…`), and with `--config deploy/cloudflare-dev/wrangler.dev.jsonc` (expect `465363bc…`). Stop and report on any difference. Then wait for the Owner to approve Task 02.
 
 ## ★★★★★★★★★ 2026-12-03 CONSOLIDATED PROJECT STATUS — COOKIE CONSENT BANNER LIVE ON DEV + PROD — AUTHORITATIVE FOR EVERYTHING (code, deploys, Git, migrations, protected work, pending tasks, rules). Older sections below are history; where they differ, THIS section wins.
 
