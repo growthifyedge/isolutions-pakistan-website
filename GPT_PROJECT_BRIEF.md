@@ -1,6 +1,8 @@
 # iSolutions Pakistan Website — Project Brief for ChatGPT (Analyzer)
 
-**Latest: 2026-12-03 CHECKPOINT — Task 02 Product Image Hide/Show LIVE on DEV + PROD** — PROD Worker `3c42ba71` (rollback `968e1073`); DEV Worker `0d50d46e` (rollback `465363bc`); Edge `cloudinary-delete-media` PROD v5 (was v4), DEV v8 (was v7); migration `202612030001` applied DEV + PROD (**85 each**); code commit `5c41875` = PROD (pushed); release baseline `E:\iso-export-imagehide-1203-src`. 40 protected uncommitted entries. Next task: 3) Digital Marketing (Privacy Policy → Consent Mode v2 → GTM/GA4). See the ★★★★★★★★★★★ section below.
+**Latest: 2026-12-03 CHECKPOINT — Cookie Settings dialog layout fix LIVE on DEV + PROD** — PROD Worker `0e32e3a4` (rollback `3c42ba71`); DEV Worker `4cda9b3b` (rollback `0d50d46e`); code commit `38f29a0` = PROD (pushed); release baseline `E:\iso-export-cookiefix-1203-src`; no migration (DEV = PROD = 85); Edge `cloudinary-delete-media` unchanged (DEV v8 / PROD v5). 40 protected uncommitted entries. Next task: 3) Digital Marketing. See the ★★★★★★★★★★★★ section below.
+
+**Previous: 2026-12-03 CHECKPOINT — Task 02 Product Image Hide/Show LIVE on DEV + PROD** — PROD Worker `3c42ba71` (rollback `968e1073`); DEV Worker `0d50d46e` (rollback `465363bc`); Edge `cloudinary-delete-media` PROD v5 (was v4), DEV v8 (was v7); migration `202612030001` applied DEV + PROD (**85 each**); code commit `5c41875` = PROD (pushed); release baseline `E:\iso-export-imagehide-1203-src`. 40 protected uncommitted entries. Next task: 3) Digital Marketing (Privacy Policy → Consent Mode v2 → GTM/GA4). See the ★★★★★★★★★★★ section below.
 
 **Previous: 2026-12-03 CHECKPOINT — Task 01 Promotional Popup Cancel/Confirm dialog LIVE on DEV + PROD** — PROD Worker `968e1073` (rollback `b3e6b78d`); DEV Worker `465363bc` (rollback `c627edd9`); code commit `8b40c00` = PROD (pushed); release baseline `E:\iso-export-popupconfirm-1203-src`; no migration (DEV = PROD = 84 applied). 40 protected uncommitted entries. Next tasks (in order): 2) Product Images Hide/Show, 3) Digital Marketing (Privacy Policy → Consent Mode v2 → GTM/GA4). See the ★★★★★★★★★★ section below; the ★★★★★★★★★ 2026-12-03 consolidated section stays authoritative for everything it does not supersede.
 
@@ -17,6 +19,31 @@
 **Previous:** **2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED** — 25 new products published (54/54 variants incl. corrected Vivo Y32), 281 specs / 36 products verified, 167/167 updates, 67/77 hides (10 deferred by Owner, parents Draft), 20/20 unpublishes, 15/15 new variants; blank tablet warranty accepted by Owner. Git code commit `72ded97` = PROD Worker `99836894` (pushed). No migration or deploy. Pending: circular colour swatches, remove Add Product + Bulk Publish typed confirmations, dynamic brand mega menu, Orders Delete/Trash/Restore/Permanent Delete. Details in the section directly below.
 
 **Previous: 2026-11-29 PROD CATALOGUE CHECKPOINT (Owner STOP)** — superseded by the final checkpoint below (kept as history).
+
+## ★★★★★★★★★★★★ 2026-12-03 CHECKPOINT — COOKIE SETTINGS DIALOG LAYOUT FIX LIVE ON DEV + PROD — AUTHORITATIVE FOR DEPLOYS, GIT AND RELEASE BASELINE (supersedes §2 and §4 Git of the Task 02 checkpoint below; everything else there — migrations 85, Edge versions, Task 02 details — remains current)
+
+> No database change, no Edge Function change. Labels VERIFIED / OWNER-REPORTED / UNVERIFIED.
+
+### 1. Fix (VERIFIED) — Owner QA bug on DEV desktop
+- **Symptom (OWNER-REPORTED, DEV desktop):** Cookie Settings dialog had a horizontal scrollbar, switches and Accept All clipped, title centred.
+- **Root cause:** the dialog head row was a `<header>` element; the storefront stylesheet (`src/styles.css`) styles every bare `header` as the site navbar (36 rules; `body:has(.home-page) header` outranks `.cookie-preferences-head`), forcing a 240/640/240 px grid, wide side padding and a bottom border inside the 560 px dialog.
+- **Fix:** `src/CookieConsent.tsx` — the head row is now `<div className="cookie-preferences-head">` (2 lines). CSS and consent logic unchanged. Lesson: never use a bare `header` element inside storefront components (navbar rules leak).
+- **QA (localhost, real storefront, VERIFIED):** desktop 1543 px — dialog 560 px, scrollWidth = clientWidth, title left, three switches and Reject / Save / Accept in one row; mobile 375×812 — 322 px, no overflow, buttons Reject/Accept + full-width Save; short mobile 375×560 — dialog scrolls vertically and all three buttons come fully into view; Save Preferences still stores the choice and closes the dialog. **Owner re-QA on DEV/PROD — UNVERIFIED.**
+
+### 2. Current deployments (VERIFIED 2026-12-03)
+| Target | Live | Rollback |
+|---|---|---|
+| **DEV** `isolutions-pakistan-dev` | **`4cda9b3b-ec60-4465-a011-f4f03eccd87e`** — entry `index-3fPJkuJi.js` served byte-identical | `0d50d46e-026f-44f1-80aa-29bcecc8e495` → `npx wrangler@4.150.0 rollback 0d50d46e-026f-44f1-80aa-29bcecc8e495 --config deploy/cloudflare-dev/wrangler.dev.jsonc` from `E:\iso-export-imagehide-1203-src` |
+| **PROD** `isolutions-pakistan-test` | **`0e32e3a4-f7ae-4611-bafb-ad9dea85653f`** — entry **`index-D4EsgmY9.js`** served byte-identical | `3c42ba71-c09d-4f63-8f94-fde32176ac1d` → `npx wrangler@4.150.0 rollback 3c42ba71-c09d-4f63-8f94-fde32176ac1d` from `E:\iso-export-imagehide-1203-src` |
+- **Release baseline (the ONLY source for the next deploy): `E:\iso-export-cookiefix-1203-src`** = `E:\iso-export-imagehide-1203-src` + exactly `src/CookieConsent.tsx` (`diff -rq` VERIFIED).
+- Guards VERIFIED (DEV build: DEV OK / PROD exit 1; PROD build: PROD OK / DEV exit 1). PROD build vs previous: only the entry JS changed (1,102,758 → 1,102,755 bytes). PROD `/`, `/shop`, `/checkout`, `/privacy-policy`, `/admin/login`, `/staff` 200; DEV 401 without Basic Auth.
+- Edge Functions and database unchanged: `cloudinary-delete-media` DEV v8 / PROD v5; migrations DEV = PROD = 85.
+
+### 3. Git (VERIFIED)
+- Code commit **`38f29a0`** = PROD (`git --work-tree=E:\iso-export-cookiefix-1203-src diff --ignore-cr-at-eol --stat 38f29a0 -- . ':!*.md'` empty); docs commit on top; branch pushed (no force). Protected uncommitted entries: **40**.
+
+### 4. Fresh-session start (read-only)
+`git log --oneline -3` (docs commit on `38f29a0`), `git status --porcelain | wc -l` (**40**), `npx wrangler@4.150.0 deployments status` from `E:\iso-export-cookiefix-1203-src` (`0e32e3a4…`) and with `--config deploy/cloudflare-dev/wrangler.dev.jsonc` (`4cda9b3b…`). Next pending task: 3) Digital Marketing (needs Owner approval).
 
 ## ★★★★★★★★★★★ 2026-12-03 CHECKPOINT — TASK 02 PRODUCT IMAGE HIDE/SHOW LIVE ON DEV + PROD — AUTHORITATIVE FOR DEPLOYS, EDGE FUNCTIONS, MIGRATIONS, GIT, RELEASE BASELINE AND PENDING TASKS (supersedes the Task 01 checkpoint below and §2, §4, §5, §8, §11 of the 2026-12-03 consolidated section; everything else there remains current)
 
