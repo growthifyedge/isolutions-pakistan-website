@@ -21,6 +21,8 @@ export type ProductMedia = {
   alt_text: string;
   sort_order: number;
   is_primary: boolean;
+  /** Hidden from the storefront (kept in Admin and Cloudinary). Absent before migration 202612030001. */
+  is_hidden?: boolean;
 };
 
 export async function validateSourceImage(file: File) {

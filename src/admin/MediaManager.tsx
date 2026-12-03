@@ -2,6 +2,8 @@ import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
+  Eye,
+  EyeOff,
   ImagePlus,
   RefreshCw,
   Star,
@@ -42,6 +44,9 @@ export function MediaManager({ productId }: { productId: string | null }) {
   const input = useRef<HTMLInputElement>(null);
   const multiInput = useRef<HTMLInputElement>(null);
   const [batch, setBatch] = useState<BatchItem[]>([]);
+  /** Hide/Show waiting for Cancel/Confirm. */
+  const [visibilityTarget, setVisibilityTarget] = useState<{ id: string; hide: boolean } | null>(null);
+  const visibilityRunning = useRef(false);
   // Content hashes uploaded to this product in this session (batch duplicate guard).
   const uploadedHashes = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -121,6 +126,8 @@ export function MediaManager({ productId }: { productId: string | null }) {
         alt_text: altTextFromFileName(file.name),
         sort_order: media.length,
         is_primary: media.length === 0,
+        // Replacing a hidden image keeps the new image hidden (never shown on the storefront by a Replace).
+        ...(replacementId && media.find((item) => item.id === replacementId)?.is_hidden ? { is_hidden: true } : {}),
       };
       if (containsBinaryMediaData(metadata))
         throw new Error("Binary image data cannot be stored as metadata.");
@@ -199,8 +206,18 @@ export function MediaManager({ productId }: { productId: string | null }) {
     if (!error) await loadMedia();
   }
   async function remove(id: string) {
-    if (!supabase || !confirm("Delete this optimized master and its metadata?"))
+    if (!supabase) return;
+    // Checked BEFORE the irreversible Cloudinary delete: the last visible image of a published product must stay.
+    const { data: blocker, error: checkError } = await supabase.rpc("product_media_delete_blocker", { p_media_id: id });
+    if (checkError) {
+      setMessage(`Could not check this delete: ${checkError.message}. Nothing was deleted.`);
       return;
+    }
+    if (blocker === "last_visible_media_of_published_product") {
+      setMessage("This is the last visible image of a published product. Upload or show another image first. Nothing was deleted.");
+      return;
+    }
+    if (!confirm("Delete this optimized master and its metadata?")) return;
     setBusy(true);
     const { error } = await supabase.functions.invoke(
       "cloudinary-delete-media",
@@ -209,6 +226,35 @@ export function MediaManager({ productId }: { productId: string | null }) {
     setBusy(false);
     setMessage(error ? error.message : "Image deleted safely.");
     if (!error) await loadMedia();
+  }
+  /** Hide/Show only changes is_hidden: the image stays in Admin and Cloudinary, colour associations are kept. */
+  async function applyVisibility() {
+    if (!supabase || !visibilityTarget || visibilityRunning.current) return;
+    const { id, hide } = visibilityTarget;
+    if (hide && media.find((item) => item.id === id)?.is_primary) {
+      setMessage("Set another visible image as primary before hiding this one.");
+      setVisibilityTarget(null);
+      return;
+    }
+    visibilityRunning.current = true;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("product_media").update({ is_hidden: hide }).eq("id", id);
+      setMessage(
+        error
+          ? error.message.includes("product_media_primary_visible")
+            ? "Set another visible image as primary before hiding this one."
+            : error.message
+          : hide
+            ? "Image hidden from the storefront. It stays here and in Cloudinary."
+            : "Image visible on the storefront again.",
+      );
+      if (!error) await loadMedia();
+    } finally {
+      visibilityRunning.current = false;
+      setBusy(false);
+      setVisibilityTarget(null);
+    }
   }
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -395,13 +441,18 @@ export function MediaManager({ productId }: { productId: string | null }) {
       ) : (
         <div className="media-grid">
           {media.map((item, index) => (
-            <article key={item.id} className={item.is_primary ? "primary" : ""}>
+            <article key={item.id} className={[item.is_primary ? "primary" : "", item.is_hidden ? "media-hidden" : ""].filter(Boolean).join(" ")}>
               <img src={item.secure_url} alt={item.alt_text} />
               <div className="media-card-body">
                 <div className="media-badges">
                   {item.is_primary && (
                     <span>
                       <Star /> Primary
+                    </span>
+                  )}
+                  {item.is_hidden && (
+                    <span className="media-hidden-badge">
+                      <EyeOff /> Hidden
                     </span>
                   )}
                   <small>
@@ -461,7 +512,11 @@ export function MediaManager({ productId }: { productId: string | null }) {
                     <ChevronDown />
                   </button>
                   {!item.is_primary && (
-                    <button onClick={() => void makePrimary(item.id)}>
+                    <button
+                      disabled={Boolean(item.is_hidden)}
+                      title={item.is_hidden ? "Show this image before making it primary" : undefined}
+                      onClick={() => void makePrimary(item.id)}
+                    >
                       <Star /> Make primary
                     </button>
                   )}
@@ -474,6 +529,13 @@ export function MediaManager({ productId }: { productId: string | null }) {
                     <RefreshCw /> Replace
                   </button>
                   <button
+                    disabled={busy || (item.is_primary && !item.is_hidden)}
+                    title={item.is_primary && !item.is_hidden ? "Set another visible image as primary before hiding this one" : undefined}
+                    onClick={() => setVisibilityTarget({ id: item.id, hide: !item.is_hidden })}
+                  >
+                    {item.is_hidden ? <><Eye /> Show</> : <><EyeOff /> Hide</>}
+                  </button>
+                  <button
                     className="danger"
                     onClick={() => void remove(item.id)}
                   >
@@ -483,6 +545,24 @@ export function MediaManager({ productId }: { productId: string | null }) {
               </div>
             </article>
           ))}
+        </div>
+      )}
+      {visibilityTarget && (
+        <div className="bulk-images-dialog-backdrop">
+          <div className="bulk-images-dialog" role="dialog" aria-modal="true" aria-labelledby="media-visibility-confirm-title">
+            <h3 id="media-visibility-confirm-title">{visibilityTarget.hide ? "Hide this image?" : "Show this image?"}</h3>
+            <p>
+              {visibilityTarget.hide
+                ? "The image is removed from the storefront gallery, thumbnails and colour images. It stays here, in Cloudinary and keeps its colour association. Nothing is deleted."
+                : "The image appears on the storefront again with its saved colour association."}
+            </p>
+            <div className="bulk-images-dialog-actions">
+              <button type="button" className="admin-secondary" disabled={busy} onClick={() => setVisibilityTarget(null)}>Cancel</button>
+              <button type="button" className="admin-primary" disabled={busy} onClick={() => void applyVisibility()}>
+                {busy ? "Saving…" : visibilityTarget.hide ? "Confirm & Hide" : "Confirm & Show"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

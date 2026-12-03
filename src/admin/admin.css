@@ -965,6 +965,15 @@
   border-color: #ed5737;
   box-shadow: inset 0 3px #ed5737;
 }
+.media-grid article.media-hidden {
+  border-style: dashed;
+}
+.media-grid article.media-hidden > img {
+  opacity: 0.45;
+}
+.media-badges span.media-hidden-badge {
+  color: #5b6270;
+}
 .media-grid article > img {
   width: 100%;
   height: auto;

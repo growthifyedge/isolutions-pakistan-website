@@ -43,6 +43,13 @@ Deno.serve(async (request) => {
       .single();
     if (readError || !media?.cloudinary_public_id)
       throw new Error("media_not_found");
+    // Before the irreversible Cloudinary destroy: the last visible image of a published product must stay.
+    const { data: blocker, error: blockerError } = await client.rpc(
+      "product_media_delete_blocker",
+      { p_media_id: mediaId },
+    );
+    if (blockerError) throw new Error("delete_check_failed");
+    if (blocker) throw new Error(blocker);
     const { cloudName, apiKey, apiSecret } = requireCloudinaryEnvironment();
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = await cloudinarySignature(
