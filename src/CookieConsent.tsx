@@ -124,12 +124,12 @@ export function CookieConsent() {
             choose(draft);
           }}
         >
-          <header className="cookie-preferences-head">
+          <div className="cookie-preferences-head">
             <h2 id={titleId}>Cookie Settings</h2>
             <button type="button" className="cookie-preferences-close" aria-label="Close cookie settings" onClick={() => dialogRef.current?.close()}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
-          </header>
+          </div>
           <p className="cookie-preferences-intro">
             Choose which cookies we may use. Essential cookies are always on; analytics and marketing stay off unless you turn them on.
           </p>
