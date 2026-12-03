@@ -22,9 +22,8 @@ import "../promoPopup.css";
 import "./promoPopupAdmin.css";
 
 const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined;
-/** Typed confirmation only where it matters: saving on the live (Production) website. */
-const CONFIRM = "SAVE POPUP";
-const needsTypedConfirmation = supabaseEnvironmentLabel === "Production";
+/** Saving on the live (Production) website is flagged in the Cancel/Confirm dialog. */
+const isProduction = supabaseEnvironmentLabel === "Production";
 /**
  * The storefront sizes (promoPopup.css) scaled into the preview frames: the desktop frame stands for a 1440 px wide
  * screen (popup up to 900 px, 92% side limit, 48 px height margin), the mobile frame for a 375 px phone (94% width).
@@ -65,7 +64,8 @@ export function PromoPopupSetting() {
   const [ratio, setRatio] = useState(1);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
-  const [typed, setTyped] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const saving = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const installed = access === "ok";
 
@@ -124,9 +124,7 @@ export function PromoPopupSetting() {
               ? "This image is a browser-only preview. Upload it again (image upload must be available) before saving."
               : unchanged
                 ? "This is already the saved setting."
-                : needsTypedConfirmation && typed.trim() !== CONFIRM
-                  ? `Type ${CONFIRM} to confirm.`
-                  : null;
+                : null;
 
   const imageUrl = value.image ? promoPopupImageUrl(value.image, 1080, CLOUDINARY_CLOUD_NAME, localUrls) : null;
 
@@ -175,17 +173,19 @@ export function PromoPopupSetting() {
   }
 
   async function save() {
-    if (blocker || busy) return;
+    if (blocker || busy || saving.current) return;
+    saving.current = true;
     setBusy("Saving…");
     try {
       await savePromoPopup(value);
       setPublished(value);
-      setTyped("");
       setMessage(value.enabled ? "Saved: the popup is ON. New visitors see it on the homepage after 3 seconds." : "Saved: the popup is OFF and hidden from the homepage.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Save failed. Nothing was changed.");
     } finally {
+      saving.current = false;
       setBusy("");
+      setConfirmOpen(false);
     }
   }
 
@@ -305,13 +305,7 @@ export function PromoPopupSetting() {
             <a className="admin-secondary" href={`/?${PROMO_POPUP_PREVIEW_PARAM}=1`} target="_blank" rel="noreferrer" onClick={resetSessionForPreview}>
               <ExternalLink /> Preview on homepage (this browser)
             </a>
-            {needsTypedConfirmation && (
-              <label className="promo-admin-field">
-                Type <code>{CONFIRM}</code> · {supabaseEnvironmentLabel}
-                <input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" disabled={Boolean(busy) || !installed} />
-              </label>
-            )}
-            <button type="button" className="admin-primary" onClick={() => void save()} disabled={Boolean(blocker) || Boolean(busy)}>
+            <button type="button" className="admin-primary" onClick={() => !blocker && !busy && setConfirmOpen(true)} disabled={Boolean(blocker) || Boolean(busy) || confirmOpen}>
               <CheckCircle2 /> {busy === "Saving…" ? "Saving…" : "Save"}
             </button>
             {busy && busy !== "Saving…" && <p className="promo-admin-hint">{busy}</p>}
@@ -319,6 +313,27 @@ export function PromoPopupSetting() {
             {message && <p className="admin-inline-message" role="status">{message}</p>}
           </div>
         </div>
+
+        {confirmOpen && !blocker && (
+          <div className="bulk-images-dialog-backdrop">
+            <div className={`bulk-images-dialog${isProduction ? " production" : ""}`} role="dialog" aria-modal="true" aria-labelledby="promo-popup-confirm-title">
+              {isProduction && <div className="bulk-images-prod-banner">PRODUCTION</div>}
+              <h3 id="promo-popup-confirm-title">Save the promotional popup?</h3>
+              <p>
+                {value.enabled
+                  ? `The popup will be ON on ${supabaseEnvironmentLabel}: new visitors see it on the homepage after 3 seconds.`
+                  : `The popup will be OFF and hidden from the homepage on ${supabaseEnvironmentLabel}.`}{" "}
+                The server checks Owner access again before saving.
+              </p>
+              <div className="bulk-images-dialog-actions">
+                <button type="button" className="admin-secondary" disabled={Boolean(busy)} onClick={() => setConfirmOpen(false)}>Cancel</button>
+                <button type="button" className="admin-primary" disabled={Boolean(busy)} onClick={() => void save()}>
+                  {busy === "Saving…" ? "Saving…" : "Confirm & Save"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="promo-admin-preview" aria-label="Popup preview">
           <span className="promo-admin-label">4. Preview</span>
