@@ -14,6 +14,7 @@ import {
   PackagePlus,
   Smartphone,
   FileSearch,
+  FileSpreadsheet,
   FileText,
   Plus,
   Search,
@@ -57,6 +58,7 @@ import { BundleOffersEditor } from "./BundleOffersEditor";
 import { AdminOrders } from "./AdminOrders";
 import { AdminPromotions } from "./AdminPromotions";
 import { PromoPopupSetting } from "./PromoPopupSetting";
+import { CatalogExcel } from "./CatalogExcel";
 import "./admin.css";
 
 // Admin menu (Owner-approved 2026-11-23): 10 sidebar options. Navigation only — every page keeps its own address
@@ -80,6 +82,7 @@ const nav: ReadonlyArray<NavItem> = [
 const navChildren: Readonly<Record<string, ReadonlyArray<NavItem>>> = {
   "Products & Inventory": [
     ["Catalog", "/admin/products", Boxes],
+    ["Catalogue Excel", "/admin/catalog-excel", FileSpreadsheet],
     ["Spec Upload", "/admin/spec-upload", FileSearch],
     ["Descriptions", "/admin/description-upload", FileText],
   ],
@@ -706,6 +709,12 @@ export function AdminApp() {
   if (path === "/admin/login") return <Login />;
   let page: React.ReactNode = <Dashboard />;
   if (path === "/admin/products") page = <ProductList />;
+  else if (path === "/admin/catalog-excel")
+    page = (
+      <AdminLayout section="Catalogue Excel">
+        <CatalogExcel />
+      </AdminLayout>
+    );
   else if (path === "/admin/description-upload")
     page = (
       <AdminLayout section="Descriptions">

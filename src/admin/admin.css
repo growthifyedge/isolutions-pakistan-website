@@ -2966,3 +2966,43 @@ p.bulk-images-error { padding-left: 14px; }
 .variant-manager-table .storage-select { flex-direction: row; gap: 4px; }
 .variant-manager-table .storage-select select { width: 96px; height: 34px; padding: 0 6px; border: 1px solid var(--a-line); font: inherit; }
 .variant-manager-table .storage-select input { width: 80px; }
+
+/* Products & Inventory → Catalogue Excel (2026-12-06). Scoped to .catalog-excel; reuses the shared confirm dialog. */
+.catalog-excel { display: grid; gap: 16px; min-width: 0; }
+.catalog-excel-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.catalog-excel-step { display: flex; gap: 12px; padding: 16px; border: 1px solid var(--a-line); border-radius: 12px; background: #fff; }
+.catalog-excel-step > span { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #1f3864; color: #fff; font-weight: 700; font-size: 13px; }
+.catalog-excel-step p { margin: 4px 0 10px; color: var(--a-muted); font-size: 12px; line-height: 1.5; }
+.catalog-excel-step button, .catalog-excel-upload { display: inline-flex; align-items: center; gap: 6px; }
+.catalog-excel-upload { cursor: pointer; }
+.catalog-excel-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.catalog-excel-upload.is-disabled { opacity: .5; cursor: not-allowed; }
+.catalog-excel svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.catalog-excel-busy { margin: 0; padding: 10px 14px; border-radius: 9px; background: #eef4ff; color: #1f3864; font-size: 13px; }
+.catalog-excel-preview, .catalog-excel-history { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--a-line); border-radius: 12px; background: #fff; min-width: 0; }
+.catalog-excel-preview h2, .catalog-excel-history h2 { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 20px; }
+.catalog-excel-flags { border: 1px solid #f1d9a6; border-radius: 9px; background: #fffaf0; padding: 10px 14px; }
+.catalog-excel-flags summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.catalog-excel-flags ul, .catalog-excel-results, .catalog-excel-plan-problems { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12px; line-height: 1.5; }
+.catalog-excel-flags li.is-error, .catalog-excel-plan-problems li { color: #b54438; }
+.catalog-excel-flags li.is-warning { color: #7f6000; }
+.catalog-excel-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.catalog-excel-tabs button { min-height: 34px; padding: 0 12px; border: 1px solid var(--a-line); border-radius: 999px; background: #fff; font: inherit; font-size: 12px; cursor: pointer; }
+.catalog-excel-tabs button.active { border-color: #1f3864; background: #1f3864; color: #fff; }
+.catalog-excel-tabs small { opacity: .75; margin-left: 4px; }
+.catalog-excel-table-tools, .catalog-excel-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.catalog-excel-table-tools { justify-content: flex-start; }
+.catalog-excel-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.catalog-excel-table-wrap { overflow-x: auto; max-height: 520px; border: 1px solid var(--a-line); border-radius: 9px; }
+.catalog-excel-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.catalog-excel-table th, .catalog-excel-table td { padding: 7px 9px; border-bottom: 1px solid var(--a-line); text-align: left; vertical-align: top; }
+.catalog-excel-table th { position: sticky; top: 0; background: #f7f8f7; z-index: 1; }
+.catalog-excel-table td small { display: block; margin-top: 3px; color: var(--a-muted); }
+.catalog-excel-table td .catalog-excel-warning { color: #9c5700; }
+.catalog-excel-table tr.has-warning td { background: #fffaf0; }
+.catalog-excel-new { font-weight: 700; color: #006100; }
+.catalog-excel-hint { margin: 0; color: var(--a-muted); font-size: 12px; text-align: right; }
+.catalog-excel-results li.is-applied, .catalog-excel-results li.is-ok { color: #006100; }
+.catalog-excel-results li.is-failed, .catalog-excel-results li.is-unknown { color: #b54438; }
+.catalog-excel-results li.is-skipped { color: #7f6000; }
+.catalog-excel-confirm .admin-confirm-icon { background: #eef4ff; color: #1f3864; }
