@@ -269,7 +269,17 @@ test("apply runner: brands → new products → products; unpublish first, publi
   const deps = fakeDeps(live, {
     applyVariantEdits: async (_b, label) => (label.startsWith("Samsung A57") ? (deps.calls.push("FAIL:edits"), { ok: false, error: "variant_editor_changed_since_load: refused", changeId: 9 }) : (deps.calls.push(`edits:${label.split(":")[0]}`), { ok: true, error: null, changeId: 8 })),
   });
-  const run = await runApplyPlan(plan, deps, "test.xlsx");
+  const seen = [];
+  const run = await runApplyPlan(plan, deps, "test.xlsx", (progress) => seen.push(structuredClone(progress)));
+  const last = seen.at(-1);
+  assert.equal(last.processed, last.total, "progress ends with every operation answered");
+  assert.equal(last.total, 7); // brand, new product, X5c edits + publish, A07 unpublish + edits, A57 edits
+  assert.equal(last.succeeded + last.failed, last.processed);
+  assert.equal(last.failed, 1);
+  assert.equal(last.remaining, 0);
+  assert.equal(last.changesDone, last.changesTotal);
+  assert.ok(seen.every((p, i) => i === 0 || p.processed >= seen[i - 1].processed), "processed never goes backwards");
+  assert.ok(seen.some((p) => p.current === "Samsung A57"), "the product being processed is reported");
   assert.deepEqual(deps.calls, ["start:apply", "brand:Nokia", "create:New product Nokia 108", "edits:Honor X5c", "pub:p-x5c:published", "pub:p-a07:draft", "edits:Samsung A07", "FAIL:edits", "finish"]);
   assert.equal(run.status, "partial");
   const failed = run.results.find((result) => result.outcome === "failed");

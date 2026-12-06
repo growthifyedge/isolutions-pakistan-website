@@ -3006,3 +3006,9 @@ p.bulk-images-error { padding-left: 14px; }
 .catalog-excel-results li.is-failed, .catalog-excel-results li.is-unknown { color: #b54438; }
 .catalog-excel-results li.is-skipped { color: #7f6000; }
 .catalog-excel-confirm .admin-confirm-icon { background: #eef4ff; color: #1f3864; }
+.catalog-excel-progress { gap: 8px; border-radius: 9px; }
+.catalog-excel-progress-counts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.catalog-excel-progress-counts .is-ok { color: #2f6b4a; font-weight: 600; }
+.catalog-excel-progress-counts .is-bad { color: #b54438; font-weight: 600; }
+.catalog-excel-progress-current { overflow-wrap: anywhere; }
+.catalog-excel-progress small { color: #5b6470; }

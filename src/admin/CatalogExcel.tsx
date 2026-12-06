@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, History, ShieldCheck, Undo2, Upload } from "lucide-react";
 import { supabase, supabaseEnvironmentLabel } from "../lib/supabase";
 import { loadExcelJs } from "../lib/catalogWorkbook";
 import { editEnvironmentBlocker } from "../lib/variantEditor";
 import { readIsOwner } from "../lib/variantEditorDb";
+import { createSubmitLatch } from "../lib/bulkImageUpload";
+import { installUnloadGuard } from "../lib/unloadGuard";
 import {
   buildApplyPlan,
   buildCatalogueWorkbook,
@@ -25,6 +27,7 @@ import {
   type RunResult,
   type StepOutcome,
   type UndoStep,
+  type RunProgress,
 } from "../lib/catalogExcel";
 import { catalogExcelDeps, loadBatchChanges, loadBatches, loadLiveCatalog, readLiveProduct, type AuditChangeView, type BatchRow } from "../lib/catalogExcelDb";
 
@@ -62,7 +65,11 @@ export function CatalogExcel() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState(CHANGE_GROUPS[0].key);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [progress, setProgress] = useState<RunProgress | null>(null);
+  // One Apply / Undo at a time, even on a double click; the page asks before closing while a run is in progress.
+  const runLatch = useRef(createSubmitLatch());
+  const running = progress !== null;
+  useEffect(() => (running ? installUnloadGuard(window) : undefined), [running]);
   const [run, setRun] = useState<RunResult | null>(null);
   const [batches, setBatches] = useState<BatchRow[]>([]);
   const [undo, setUndo] = useState<UndoPreview | null>(null);
@@ -132,12 +139,13 @@ export function CatalogExcel() {
   const applyBlocker = writeBlocker ?? (!plan ? "Upload a file first." : plan.changeCount === 0 ? "Nothing is ticked." : null);
 
   const apply = async () => {
-    if (!supabase || !plan || applyBlocker) return;
+    if (!supabase || !plan || applyBlocker || !runLatch.current.tryAcquire()) return;
     setPending(null);
+    setRun(null);
     setBusy("Applying the ticked changes…");
-    setProgress({ done: 0, total: 0 });
+    setProgress({ kind: "apply", total: 0, processed: 0, succeeded: 0, failed: 0, remaining: 0, current: null, changesTotal: plan.changeCount, changesDone: 0 });
     try {
-      const result = await runApplyPlan(plan, catalogExcelDeps(supabase), fileName, (done, total) => setProgress({ done, total }));
+      const result = await runApplyPlan(plan, catalogExcelDeps(supabase), fileName, setProgress);
       setRun(result);
       setComparison(null);
       setSelected(new Set());
@@ -146,6 +154,7 @@ export function CatalogExcel() {
     } finally {
       setBusy("");
       setProgress(null);
+      runLatch.current.release();
       void refreshHistory();
     }
   };
@@ -167,16 +176,20 @@ export function CatalogExcel() {
     }
   };
   const runUndoNow = async () => {
-    if (!supabase || !undo || writeBlocker) return;
+    if (!supabase || !undo || writeBlocker || !runLatch.current.tryAcquire()) return;
     setPending(null);
+    setRun(null);
     setBusy("Undoing…");
+    setProgress({ kind: "undo", total: 0, processed: 0, succeeded: 0, failed: 0, remaining: 0, current: null, changesTotal: null, changesDone: null });
     try {
-      setRun(await runUndo(undo.batch.id, undo.changes, catalogExcelDeps(supabase)));
+      setRun(await runUndo(undo.batch.id, undo.changes, catalogExcelDeps(supabase), setProgress));
       setUndo(null);
     } catch (problem) {
       setError(`Undo could not start: ${message(problem)}. Nothing was changed.`);
     } finally {
       setBusy("");
+      setProgress(null);
+      runLatch.current.release();
       void refreshHistory();
     }
   };
@@ -238,12 +251,12 @@ export function CatalogExcel() {
         </div>
       </div>
 
-      {busy && (
+      {busy && !progress && (
         <p className="catalog-excel-busy" role="status">
           {busy}
-          {progress && progress.total > 0 ? ` ${progress.done} of ${progress.total}` : ""}
         </p>
       )}
+      {progress && <RunProgressPanel progress={progress} />}
       {error && <p className="live-variant-error" role="alert">{error}</p>}
 
       {comparison && (
@@ -478,6 +491,41 @@ export function CatalogExcel() {
           </section>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Live Apply / Undo progress, updated after every server answer (never a timer). */
+function RunProgressPanel({ progress }: { progress: RunProgress }) {
+  const percent = progress.total > 0 ? Math.round((progress.processed / progress.total) * 100) : 0;
+  const what = progress.kind === "apply" ? "Applying" : "Undoing";
+  return (
+    <section className="stock-progress catalog-excel-progress" role="status" aria-live="polite" aria-label={`${what} progress`}>
+      <strong>Processing changes. Please keep this page open.</strong>
+      <div className="stock-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={`${what}: ${percent}%`}>
+        <span style={{ width: `${percent}%` }} />
+      </div>
+      <div className="catalog-excel-progress-counts">
+        <span>
+          <b>{percent}%</b> · {progress.total > 0 ? `${progress.processed} / ${progress.total}` : "Starting…"} product-level operations
+        </span>
+        {progress.changesTotal !== null && (
+          <span>
+            {progress.changesDone ?? 0} / {progress.changesTotal} catalogue changes
+          </span>
+        )}
+        <span className="is-ok">Successful {progress.succeeded}</span>
+        <span className={progress.failed ? "is-bad" : undefined}>Failed {progress.failed}</span>
+        <span>Remaining {progress.remaining}</span>
+      </div>
+      <span className="catalog-excel-progress-current">
+        {progress.current ? <>Now processing: <b>{progress.current}</b></> : progress.processed === 0 ? "Starting the run…" : "Waiting for the next step…"}
+      </span>
+      <small>
+        {progress.kind === "apply"
+          ? "One operation is one all-or-nothing server call for a brand or product; it can carry several catalogue changes (price, stock, warranty, visibility, new variants)."
+          : "Each operation reverses one recorded operation of that run."}
+      </small>
     </section>
   );
 }

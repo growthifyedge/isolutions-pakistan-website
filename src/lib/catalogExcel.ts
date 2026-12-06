@@ -1172,6 +1172,42 @@ export type ApplyDeps = {
 export type StepOutcome = "applied" | "failed" | "skipped" | "unknown";
 export type StepResult = { title: string; what: string; outcome: StepOutcome; message: string; changeIds: string[] };
 export type RunResult = { batchId: string | null; status: string; results: StepResult[] };
+/**
+ * Live progress of an Apply / Undo run, counted from actual server answers. An "operation" is one server call for one
+ * product or brand (it can carry many catalogue changes); "changes" counts the individual ticked catalogue changes
+ * (null for Undo, which reverses recorded operations).
+ */
+export type RunProgress = {
+  kind: "apply" | "undo";
+  total: number;
+  processed: number;
+  succeeded: number;
+  failed: number;
+  remaining: number;
+  current: string | null;
+  changesTotal: number | null;
+  changesDone: number | null;
+};
+/** Counts finished operations from their results and reports after every server answer. */
+function progressTracker(kind: RunProgress["kind"], total: number, changesTotal: number | null, onProgress?: (progress: RunProgress) => void) {
+  let processed = 0;
+  let succeeded = 0;
+  let failed = 0;
+  let changesDone = 0;
+  const emit = (current: string | null) =>
+    onProgress?.({ kind, total, processed, succeeded, failed, remaining: Math.max(0, total - processed), current, changesTotal, changesDone: changesTotal === null ? null : changesDone });
+  return {
+    emit,
+    /** One finished operation (or `operations` of them when a whole product step is skipped). */
+    done(result: StepResult, operations = 1) {
+      processed += operations;
+      changesDone += result.changeIds.length;
+      if (result.outcome === "applied") succeeded += operations;
+      else failed += operations;
+      emit(null);
+    },
+  };
+}
 
 /** A "no answer" error from the network (the change may or may not have been saved). */
 export class NoAnswerError extends Error {
@@ -1192,45 +1228,50 @@ async function attempt(call: () => Promise<WrapperResult>): Promise<{ outcome: S
 }
 
 /** Brands → new products → existing products (one all-or-nothing call each). One failure never stops the others. */
-export async function runApplyPlan(plan: ApplyPlan, deps: ApplyDeps, fileName: string | null, onProgress?: (done: number, total: number) => void): Promise<RunResult> {
+export async function runApplyPlan(plan: ApplyPlan, deps: ApplyDeps, fileName: string | null, onProgress?: (progress: RunProgress) => void): Promise<RunResult> {
   const results: StepResult[] = [];
-  const total = plan.brands.length + plan.creates.length + plan.products.filter((step) => !step.problems.length).length;
-  let done = 0;
-  const tick = () => onProgress?.(++done, total);
+  const runnable = plan.products.filter((step) => !step.problems.length);
+  const stepOperations = (step: ProductStep) => (step.payload ? 1 : 0) + (step.publication ? 1 : 0);
+  const total = plan.brands.length + plan.creates.length + runnable.reduce((sum, step) => sum + stepOperations(step), 0);
+  const changesTotal = plan.brands.length + plan.creates.length + runnable.reduce((sum, step) => sum + step.changeIds.length, 0);
+  const progress = progressTracker("apply", total, changesTotal, onProgress);
+  const record = (result: StepResult, operations = 1) => {
+    results.push(result);
+    progress.done(result, operations);
+  };
+  progress.emit(null);
   const batchId = await deps.startBatch("apply", fileName, { planned_changes: plan.changeCount, brands: plan.brands.length, new_products: plan.creates.length, products: plan.products.length });
   const failedBrands = new Set<string>();
   for (const brand of plan.brands) {
+    progress.emit(`New brand ${brand.name}`);
     const run = await attempt(() => deps.createBrand(batchId, `New brand ${brand.name}`, brand.name));
     if (run.outcome !== "applied") failedBrands.add(brand.changeId);
-    results.push({ title: brand.name, what: "New brand", outcome: run.outcome, message: run.outcome === "applied" ? "Brand created (active)." : run.message, changeIds: [brand.changeId] });
-    tick();
+    record({ title: brand.name, what: "New brand", outcome: run.outcome, message: run.outcome === "applied" ? "Brand created (active)." : run.message, changeIds: [brand.changeId] });
   }
   for (const create of plan.creates) {
     if (create.needsBrand && failedBrands.has(create.needsBrand)) {
-      results.push({ title: create.title, what: "New product", outcome: "skipped", message: `Not attempted: the brand “${create.brand}” was not created.`, changeIds: [create.changeId] });
-      tick();
+      record({ title: create.title, what: "New product", outcome: "skipped", message: `Not attempted: the brand “${create.brand}” was not created.`, changeIds: [create.changeId] });
       continue;
     }
+    progress.emit(create.title);
     const run = await attempt(() => deps.createProduct(batchId, `New product ${create.title}`, create.payload));
-    results.push({ title: create.title, what: "New product", outcome: run.outcome, message: run.outcome === "applied" ? "Created as a Draft with server SKUs." : run.message, changeIds: [create.changeId] });
-    tick();
+    record({ title: create.title, what: "New product", outcome: run.outcome, message: run.outcome === "applied" ? "Created as a Draft with server SKUs." : run.message, changeIds: [create.changeId] });
   }
   for (const step of plan.products) {
     if (step.problems.length) {
       results.push({ title: step.title, what: "Product changes", outcome: "skipped", message: `Not attempted: ${step.problems.join("; ")}`, changeIds: step.changeIds });
       continue;
     }
+    progress.emit(step.title);
     let fresh: Pick<LiveProduct, "publicationStatus" | "variants">;
     try {
       fresh = await deps.readProduct(step.productId);
     } catch (problem) {
-      results.push({ title: step.title, what: "Product changes", outcome: "skipped", message: `Not attempted: could not re-read the product (${problem instanceof Error ? problem.message : String(problem)}).`, changeIds: step.changeIds });
-      tick();
+      record({ title: step.title, what: "Product changes", outcome: "skipped", message: `Not attempted: could not re-read the product (${problem instanceof Error ? problem.message : String(problem)}).`, changeIds: step.changeIds }, stepOperations(step));
       continue;
     }
     if (!sameLiveState(step.live, fresh)) {
-      results.push({ title: step.title, what: "Product changes", outcome: "skipped", message: "Not attempted: the product changed on the website after the comparison (an order or another edit). Upload the file again to compare afresh.", changeIds: step.changeIds });
-      tick();
+      record({ title: step.title, what: "Product changes", outcome: "skipped", message: "Not attempted: the product changed on the website after the comparison (an order or another edit). Upload the file again to compare afresh.", changeIds: step.changeIds }, stepOperations(step));
       continue;
     }
     const editIds = step.changeIds.filter((id) => !/^(publish|unpublish):/.test(id));
@@ -1243,7 +1284,7 @@ export async function runApplyPlan(plan: ApplyPlan, deps: ApplyDeps, fileName: s
       const ids = part === "edits" ? editIds : publicationIds;
       const what = part === "edits" ? "Variant changes" : step.publication?.to === "published" ? "Publish" : "Unpublish";
       if (stopped) {
-        results.push({ title: step.title, what, outcome: "skipped", message: `Not attempted: ${stopped}`, changeIds: ids });
+        record({ title: step.title, what, outcome: "skipped", message: `Not attempted: ${stopped}`, changeIds: ids });
         continue;
       }
       const run =
@@ -1261,9 +1302,8 @@ export async function runApplyPlan(plan: ApplyPlan, deps: ApplyDeps, fileName: s
         }
       }
       if (run.outcome !== "applied") stopped = `the ${what.toLowerCase()} step before it did not succeed`;
-      results.push({ title: step.title, what, outcome: run.outcome, message, changeIds: ids });
+      record({ title: step.title, what, outcome: run.outcome, message, changeIds: ids });
     }
-    tick();
   }
   const counts = { applied: results.filter((r) => r.outcome === "applied").length, failed: results.filter((r) => r.outcome === "failed").length, skipped: results.filter((r) => r.outcome === "skipped").length, unknown: results.filter((r) => r.outcome === "unknown").length };
   let status: string;
@@ -1365,14 +1405,22 @@ export type UndoDeps = Pick<ApplyDeps, "startBatch" | "finishBatch" | "applyVari
 };
 
 /** Undo an Apply run: one opposite call per recorded change, newest first, each against the product as it is now. */
-export async function runUndo(batchId: string, changes: readonly AuditChange[], deps: UndoDeps): Promise<RunResult> {
+export async function runUndo(batchId: string, changes: readonly AuditChange[], deps: UndoDeps, onProgress?: (progress: RunProgress) => void): Promise<RunResult> {
   const results: StepResult[] = [];
+  const todo = undoableChanges(changes);
+  const progress = progressTracker("undo", todo.length, null, onProgress);
+  const record = (result: StepResult) => {
+    results.push(result);
+    progress.done(result);
+  };
   const undoBatch = await deps.startBatch("undo", null, { undo_of: batchId }, batchId);
-  for (const change of undoableChanges(changes)) {
+  progress.emit(null);
+  for (const change of todo) {
+    progress.emit(change.label);
     const now = change.productId ? await deps.readLiveProduct(change.productId) : { product: null, mobilePhone: false };
     const step = planUndoStep(change, now);
     if (step.kind === "skip") {
-      results.push({ title: change.label, what: "Undo", outcome: "skipped", message: `Not undone: ${step.reason}.`, changeIds: [String(change.id)] });
+      record({ title: change.label, what: "Undo", outcome: "skipped", message: `Not undone: ${step.reason}.`, changeIds: [String(change.id)] });
       continue;
     }
     const label = `Undo: ${change.label}`;
@@ -1382,7 +1430,7 @@ export async function runUndo(batchId: string, changes: readonly AuditChange[], 
         : step.kind === "publication"
           ? await attempt(() => deps.setPublication(undoBatch, label, step.productId, step.from, step.to, change.id))
           : await attempt(() => deps.deactivateBrand(undoBatch, label, step.brandId, change.id));
-    results.push({ title: change.label, what: "Undo", outcome: run.outcome, message: run.outcome === "applied" ? "Undone." : run.message, changeIds: [String(change.id)] });
+    record({ title: change.label, what: "Undo", outcome: run.outcome, message: run.outcome === "applied" ? "Undone." : run.message, changeIds: [String(change.id)] });
   }
   let status: string;
   try {

@@ -179,6 +179,8 @@ export function Phase4ProductList() {
   const [query, setQuery] = useState("");
   // Category + Subcategory filter (existing categories / product_subcategories tables; "" = all).
   const [filter, setFilter] = useState<AdminCategoryFilter>(NO_CATEGORY_FILTER);
+  // Product Status filter ("" = All Products).
+  const [statusFilter, setStatusFilter] = useState<"" | "published" | "draft">("");
   const [categoryOptions, setCategoryOptions] = useState<Option[]>([]);
   const [subcategoryOptions, setSubcategoryOptions] = useState<AdminSubcategoryOption[]>([]);
   const [error, setError] = useState("");
@@ -235,21 +237,32 @@ export function Phase4ProductList() {
   // that still need their primary image before they can be published.
   const missingImagesOnly =
     new URLSearchParams(location.search).get("missing") === "images";
-  const shown = products.filter(
+  // Search + category + missing-images filters; the status counts are taken from this set, then the status filter narrows it.
+  const matching = products.filter(
     (p) =>
       adminProductMatchesQuery(p, query) &&
       adminProductMatchesCategory(p, filter) &&
       (!missingImagesOnly ||
         !p.product_media.some((media) => media.is_primary && media.cloudinary_public_id)),
   );
+  const statusCounts = {
+    all: matching.length,
+    published: matching.filter((p) => p.publication_status === "published").length,
+    draft: matching.filter((p) => p.publication_status === "draft").length,
+  };
+  const shown = statusFilter ? matching.filter((p) => p.publication_status === statusFilter) : matching;
+  // Bulk actions only ever act on ticked products that are visible under the current filters.
+  const shownIds = new Set(shown.map((p) => p.id));
+  const selectedShown = new Set([...selected].filter((id) => shownIds.has(id)));
   const categoryCounts = countBy(products, "category_id");
   const subcategoryCounts = countBy(products, "subcategory_id");
   // Categories with products first-class; empty categories still listed (inactive ones only if they hold products).
   const filterCategories = categoryOptions.filter((c) => c.is_active || categoryCounts.has(c.id));
   const filterSubcategories = subcategoriesForCategory(filter.categoryId, subcategoryOptions, products);
-  const filtersActive = Boolean(query.trim() || filter.categoryId || filter.subcategoryId);
+  const filtersActive = Boolean(query.trim() || filter.categoryId || filter.subcategoryId || statusFilter);
   const clearFilters = () => {
     setQuery("");
+    setStatusFilter("");
     setFilter(NO_CATEGORY_FILTER);
   };
   const shownDrafts = shown.filter(isDraft);
@@ -294,6 +307,15 @@ export function Phase4ProductList() {
           />
         </div>
         <div className="catalog-filters">
+          <select
+            aria-label="Filter by product status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "" | "published" | "draft")}
+          >
+            <option value="">All Products ({statusCounts.all})</option>
+            <option value="published">Published ({statusCounts.published})</option>
+            <option value="draft">Draft ({statusCounts.draft})</option>
+          </select>
           <select
             aria-label="Filter by category"
             value={filter.categoryId}
@@ -361,13 +383,14 @@ export function Phase4ProductList() {
           Select all drafts ({shownDrafts.length} shown)
         </label>
         <span>
-          <strong>{selected.size}</strong> selected
+          <strong>{selectedShown.size}</strong> selected
+          {selected.size > selectedShown.size && <> ({selected.size - selectedShown.size} hidden by filters, not included)</>}
         </span>
         <button type="button" className="admin-secondary" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
           Clear selection
         </button>
       </div>
-      <CatalogBulkPublish selected={selected} onPublished={afterBulkPublish} />
+      <CatalogBulkPublish selected={selectedShown} onPublished={afterBulkPublish} />
       <section className="product-table">
         <div className="catalog-row catalog-row-head">
           <span className="catalog-select" />
