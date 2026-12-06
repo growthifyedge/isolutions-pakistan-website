@@ -1,6 +1,8 @@
 # iSolutions Pakistan Website — Project Brief for ChatGPT (Analyzer)
 
-**Latest: 2026-12-06 RELEASE — Catalogue Excel (Bulk Catalogue Management via Excel) LIVE on DEV + PROD** — PROD Worker `c5843b18` (rollback `5ee06aca`); DEV Worker `47313207` (rollback `aee89bdc`); migration `202612060001_catalog_excel_audit` applied DEV + PROD (**86 each**); code commit `57d6c5a` = PROD (pushed); release baseline `E:\iso-export-catalogexcel-1206-src`; Edge `cloudinary-delete-media` unchanged (DEV v8 / PROD v5). 40 protected uncommitted entries. See the ★★★★★★★★★★★★★★ section below — it supersedes the 2026-12-04 section wherever they differ.
+**Latest: 2026-12-06 RELEASE 2 — Catalog Product Status filter + Catalogue Excel live progress LIVE on DEV + PROD; PROD Android catalogue batch COMPLETE (319/319 reconciled)** — PROD Worker `378117b8` (rollback `c5843b18`); DEV Worker `95856208` (rollback `47313207`); no migration (DEV = PROD = 86); code commit `c8a499e` = PROD (pushed); release baseline `E:\iso-export-statusprogress-1206-src`. 40 protected uncommitted entries. See the ★★★★★★★★★★★★★★★ section below — it supersedes the earlier sections wherever they differ.
+
+**Previous: 2026-12-06 RELEASE — Catalogue Excel (Bulk Catalogue Management via Excel) LIVE on DEV + PROD** — PROD Worker `c5843b18` (rollback `5ee06aca`); DEV Worker `47313207` (rollback `aee89bdc`); migration `202612060001_catalog_excel_audit` applied DEV + PROD (**86 each**); code commit `57d6c5a` = PROD (pushed); release baseline `E:\iso-export-catalogexcel-1206-src`; Edge `cloudinary-delete-media` unchanged (DEV v8 / PROD v5). 40 protected uncommitted entries. See the ★★★★★★★★★★★★★★ section below — it supersedes the 2026-12-04 section wherever they differ.
 
 **Previous: 2026-12-04 CONSOLIDATED STATUS — Privacy Policy update LIVE on DEV + PROD** — PROD Worker `5ee06aca` (rollback `0e32e3a4`); DEV Worker `aee89bdc` (rollback `4cda9b3b`); code commit `c27099a` = PROD (pushed); release baseline `E:\iso-export-privacy-1204-src`; migrations DEV = PROD = 85; Edge `cloudinary-delete-media` DEV v8 / PROD v5. 40 protected uncommitted entries. Owner QA CLOSED by Owner: Cookie Consent, Promotional Popup, Product Image Hide/Show. **Next task: Google Consent Mode v2** (needs Owner approval). See the ★★★★★★★★★★★★★ section below — it is the complete current status for a fresh session.
 
@@ -23,6 +25,34 @@
 **Previous:** **2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED** — 25 new products published (54/54 variants incl. corrected Vivo Y32), 281 specs / 36 products verified, 167/167 updates, 67/77 hides (10 deferred by Owner, parents Draft), 20/20 unpublishes, 15/15 new variants; blank tablet warranty accepted by Owner. Git code commit `72ded97` = PROD Worker `99836894` (pushed). No migration or deploy. Pending: circular colour swatches, remove Add Product + Bulk Publish typed confirmations, dynamic brand mega menu, Orders Delete/Trash/Restore/Permanent Delete. Details in the section directly below.
 
 **Previous: 2026-11-29 PROD CATALOGUE CHECKPOINT (Owner STOP)** — superseded by the final checkpoint below (kept as history).
+
+## ★★★★★★★★★★★★★★★ 2026-12-06 RELEASE 2 — PRODUCT STATUS FILTER + CATALOGUE EXCEL LIVE PROGRESS LIVE ON DEV + PROD; ANDROID BATCH COMPLETE — AUTHORITATIVE where it differs from the sections below.
+
+### 1. What shipped (Owner-approved 2026-12-06; Owner accepted the implementation)
+- **Admin → Products & Inventory → Catalog — Product Status filter** (`src/admin/AdminCatalog.tsx`): dropdown All Products / Published / Draft with counts (counts follow the current search + category/subcategory filters), default All Products; Clear filters resets it. **Bulk selection respects the filtered results:** the selected count and Bulk publish use only ticked products visible under the current filters (hidden ticked products are named as "hidden by filters, not included"). There is no separate Brand dropdown on this page — brand is matched by the search box.
+- **Catalogue Excel — live progress for Apply and Undo** (`src/lib/catalogExcel.ts` `RunProgress` + `src/admin/CatalogExcel.tsx` `RunProgressPanel`, styles in `admin.css` reusing `.stock-progress`): "Processing changes. Please keep this page open."; bar + percentage; processed / total **product-level operations** (one all-or-nothing server call per brand/product) and, for Apply, done / total **catalogue changes**; Successful / Failed / Remaining; product being processed. Updated only from actual server answers (no timers). Double-submit latch (`createSubmitLatch`) and leave-page guard (`installUnloadGuard`) while running; final result shown automatically. Write path unchanged.
+- Tests: `scripts/catalogExcel.test.mjs` 16/16 (progress assertions added). Full suite not run (Owner instruction).
+- **QA status:** Owner accepted the implementation. **Authenticated browser QA of both features is UNVERIFIED** (Claude cannot sign in; Claude checked build, lint, typecheck, unit tests, byte-identical deploy and console-error-free page load only).
+
+### 2. PROD Android catalogue batch — COMPLETE (VERIFIED read-only by Claude 2026-12-06)
+- Catalogue Excel run `a9394468-9998-4993-a1e1-c30d0cd47e27`, file `Android_Catalogue_PROD_Ready_06-Dec-2026 (1).xlsx`, status **completed**: **113 successful operations, 0 failures, 0 skipped** (7 new products, 7 unpublish, 99 variant-edit calls). Applied by the Owner (OWNER-REPORTED); reconciled independently by Claude.
+- **319/319 proposed changes match live PROD:** 224 price, 53 hide, 15 restore, 13 new colour/size variants, 7 unpublish (now Draft), 7 new products (Oppo A7 Pro 5G, Samsung A08, Samsung A18, VgoTel Smart 9 Pro, Xiaomi Poco M8 5G, Xiaomi Redmi 17 4G, Xiaomi Redmi 17 5G — all **Draft**, 20 variants; they need images before publishing). No publish requests were in the file. No later Catalogue Excel run on PROD. **Never reapply this batch.**
+
+### 3. Current deployments (VERIFIED 2026-12-06)
+| Target | Live | Rollback |
+|---|---|---|
+| **DEV Worker** `isolutions-pakistan-dev` | **`95856208-4d57-4d43-93f3-0172af47de7b`** — entry `index-CpmoE9Wl.js`, `AdminApp-BPVNLi6b.js` served byte-identical | `47313207-ec4e-46e2-a777-aafb408eceae` → `npx wrangler@4.150.0 rollback 47313207-ec4e-46e2-a777-aafb408eceae --config deploy/cloudflare-dev/wrangler.dev.jsonc` from `E:\iso-export-catalogexcel-1206-src` |
+| **PROD Worker** `isolutions-pakistan-test` | **`378117b8-1aae-4eaa-af09-6a3fa10beb76`** — `index.html`, entry **`index-D4qcFOey.js`**, `AdminApp-bmdvvOY6.js` served byte-identical; Admin loads with no console errors | `c5843b18-f536-4fe7-849f-6b14f751864f` → `npx wrangler@4.150.0 rollback c5843b18-f536-4fe7-849f-6b14f751864f` from `E:\iso-export-catalogexcel-1206-src` |
+| Edge `cloudinary-delete-media` | unchanged: DEV v8 / PROD v5 | — |
+- **Release baseline (the ONLY source for the next deploy): `E:\iso-export-statusprogress-1206-src`** = `E:\iso-export-catalogexcel-1206-src` + exactly `src/admin/AdminCatalog.tsx`, `src/admin/CatalogExcel.tsx`, `src/lib/catalogExcel.ts`, `src/admin/admin.css`, `scripts/catalogExcel.test.mjs` (`diff -rq` VERIFIED). `node_modules` junction as before. Its `dist/` = the PROD build.
+- Migrations unchanged: DEV = PROD = **86**.
+
+### 4. Git
+- Code commit **`c8a499e`** = PROD (`git --work-tree=E:\iso-export-statusprogress-1206-src diff --ignore-cr-at-eol --stat c8a499e -- . ':!*.md'` empty); docs commit on top; branch pushed (no force). Protected uncommitted entries: **40**.
+
+### 5. Next session — first checks
+`git log --oneline -3` (docs commit on `c8a499e`), `git status --porcelain | wc -l` (**40**), `npx wrangler@4.150.0 deployments status` from `E:\iso-export-statusprogress-1206-src` (`378117b8…`) and with `--config deploy/cloudflare-dev/wrangler.dev.jsonc` (`95856208…`), `npx supabase@3.4.0 migration list --remote=<ref>` (86 each). Stop and report any difference.
+- Open: Owner browser QA of the two features (UNVERIFIED); images + publishing for the 7 new Draft Android products (Owner action); next task otherwise **Google Consent Mode v2** (needs Owner approval).
 
 ## ★★★★★★★★★★★★★★ 2026-12-06 RELEASE — CATALOGUE EXCEL LIVE ON DEV + PROD — AUTHORITATIVE where it differs from the 2026-12-04 section directly below (that section stays authoritative for everything else: roles, rules, protected list, next task, open items).
 
