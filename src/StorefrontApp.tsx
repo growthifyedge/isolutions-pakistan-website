@@ -138,6 +138,7 @@ import {
 } from "./lib/collections";
 import { HOME_GADGET_SUBCATEGORIES, homeGadgetSubcategoryHref } from "./lib/homeGadgetSubcategories";
 import { storefrontContact } from "./lib/storefrontContact";
+import { initConsentMode } from "./lib/consentMode";
 import { PdpSpecifications } from "./PdpSpecifications";
 import {
   createStorefrontOrder,
@@ -1278,6 +1279,10 @@ function Layout({
   children: React.ReactNode;
   taxonomy: Taxonomy;
 }) {
+  // Google Consent Mode v2 defaults (all denied) + saved choice; loads no Google script.
+  useEffect(() => {
+    initConsentMode(window, { mode: import.meta.env.MODE });
+  }, []);
   return (
     <>
       <Header taxonomy={taxonomy} />
