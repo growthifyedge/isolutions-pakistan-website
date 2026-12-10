@@ -1,6 +1,12 @@
 # iSolutions Pakistan Website — Project Brief for ChatGPT (Analyzer)
 
-**Latest: 2026-12-07 CONSOLIDATED CHECKPOINT — Google Consent Mode v2 (Basic) foundation LIVE on DEV + PROD; GTM/GA4 INACTIVE** — PROD Worker `6f01ecfd` (rollback `378117b8`); DEV Worker `0c6383b0` (rollback `95856208`); no migration (DEV = PROD = 86); code commit `45782f2` = PROD (pushed); release baseline `E:\iso-export-consentmode-1207-src`. 40 protected uncommitted entries. **Next task: Google Search Console.** See the ★★★★★★★★★★★★★★★★ section below — it is the complete current status and supersedes the earlier sections wherever they differ.
+**Latest: 2026-12-10 T1 IMPLEMENTATION CHECKPOINT (Pakistan time) — LATEST AUTHORITATIVE CHECKPOINT. GTM + GA4 Phase T1 application integration (page views only, contract `t1.v2`) implemented locally and committed as `28f4668` (3 files) and pushed with the docs commit (not deployed); GTM workspace 2 verified by the Owner via screenshots (Version 1 still live; 12 additions / 0 modifications / 0 deletions; tags, consent, trigger and 9 user variables match); catalogue confirmation gate added (only confirmed public, published products and resolved collections — empty allowed — are tracked; nonexistent / unpublished / failed lookups send nothing); tests 24/24, GTM validator cross-check 168/0, intercepted browser QA PASS; Privacy Policy T1 wording switches with the flag (must be live before activation); checkout / order-success stay excluded; `GOOGLE_TAGS_ACTIVE=false`; PROD `6f01ecfd` / DEV `0c6383b0` unchanged; migrations 86/86; GTM import JSON unchanged and unpublished. Next: Owner decision 8 (push / deploy / activation / GTM publish).**
+
+**Previous: 2026-12-10 CHECKPOINT (Pakistan time) — LATEST AUTHORITATIVE CHECKPOINT. GTM + GA4 Phase T1 (page views only): plan delivered; GA4 dashboard configuration complete (browser-history page views OFF, Enhanced Measurement page views only, retention 14 months, Google Signals OFF, user-provided data OFF, ads personalisation 0/307 regions, granular location/device OFF, device-based identity, 0 Google Ads links, email + 15 URL-key redaction — OWNER-REPORTED); GTM T1 container `GTM_Phase_T1_Import.json` (contract `t1.v2`, 139/139 privacy checks passed) imported into workspace 2 by the Owner, NOT published (live = Version 1 Empty Container); app-side contract `t1.v2` defined, NOT implemented; `GOOGLE_TAGS_ACTIVE` = false; tracking INACTIVE** — no code, deploy, migration, GTM publish or Git change; baseline unchanged: PROD Worker `6f01ecfd` (rollback `378117b8`), DEV Worker `0c6383b0` (rollback `95856208`), code `45782f2`, HEAD `15a0cef`, DEV = PROD = 86, baseline `E:iso-export-consentmode-1207-src`. 40 protected uncommitted entries (+ these 4 handover docs + untracked `GTM_Phase_T1_Import.json` = 45). **Next task: implement app-side contract `t1.v2` (loader, auth gate, route allowlist, Privacy Policy text, tests) — plan + Owner approval first; no GTM publish or deploy.** See the ★★★★★★★★★★★★★★★★★★ section below.
+
+**Previous: 2026-12-09 CHECKPOINT (Pakistan time) — Cloudflare Web Analytics CLOSED (Owner disabled RUM; PROD `/` + `/shop` and DEV `/` PASS, 0 beacon refs); Google Search Console set up (Domain property, DNS TXT verified — preserve the TXT record); GTM `GTM-59XZD4R2` account verified; GA4 property `564129071` / `G-C3Z346B0ND` dashboard configured; tracking still INACTIVE** — no code, deploy, migration or Git change; baseline unchanged: PROD Worker `6f01ecfd` (rollback `378117b8`), DEV Worker `0c6383b0` (rollback `95856208`), code `45782f2`, HEAD `15a0cef`, DEV = PROD = 86, baseline `E:\iso-export-consentmode-1207-src`. 40 protected uncommitted entries (+ these 4 handover docs, uncommitted). **Next task: GTM + GA4 integration, Phase T1 page views only — plan first, Owner approval before any code/tag/deploy.** See the ★★★★★★★★★★★★★★★★★ section below.
+
+**Previous: 2026-12-07 CONSOLIDATED CHECKPOINT — Google Consent Mode v2 (Basic) foundation LIVE on DEV + PROD; GTM/GA4 INACTIVE** — PROD Worker `6f01ecfd` (rollback `378117b8`); DEV Worker `0c6383b0` (rollback `95856208`); no migration (DEV = PROD = 86); code commit `45782f2` = PROD (pushed); release baseline `E:\iso-export-consentmode-1207-src`. 40 protected uncommitted entries. **Next task: Google Search Console.** See the ★★★★★★★★★★★★★★★★ section below — it is the complete current status and supersedes the earlier sections wherever they differ.
 
 **Previous: 2026-12-06 RELEASE 2 — Catalog Product Status filter + Catalogue Excel live progress LIVE on DEV + PROD; PROD Android catalogue batch COMPLETE (319/319 reconciled)** — PROD Worker `378117b8` (rollback `c5843b18`); DEV Worker `95856208` (rollback `47313207`); no migration (DEV = PROD = 86); code commit `c8a499e` = PROD (pushed); release baseline `E:\iso-export-statusprogress-1206-src`. 40 protected uncommitted entries. See the ★★★★★★★★★★★★★★★ section below — it supersedes the earlier sections wherever they differ.
 
@@ -27,6 +33,236 @@
 **Previous:** **2026-11-29 FINAL CHECKPOINT — PROD CATALOGUE COMPLETE + GIT SYNCHRONISED** — 25 new products published (54/54 variants incl. corrected Vivo Y32), 281 specs / 36 products verified, 167/167 updates, 67/77 hides (10 deferred by Owner, parents Draft), 20/20 unpublishes, 15/15 new variants; blank tablet warranty accepted by Owner. Git code commit `72ded97` = PROD Worker `99836894` (pushed). No migration or deploy. Pending: circular colour swatches, remove Add Product + Bulk Publish typed confirmations, dynamic brand mega menu, Orders Delete/Trash/Restore/Permanent Delete. Details in the section directly below.
 
 **Previous: 2026-11-29 PROD CATALOGUE CHECKPOINT (Owner STOP)** — superseded by the final checkpoint below (kept as history).
+
+## ★★★★★★★★★★★★★★★★★★★ 2026-12-10 T1 IMPLEMENTATION CHECKPOINT (Pakistan time) — GTM + GA4 PHASE T1 APPLICATION INTEGRATION IMPLEMENTED LOCALLY + CATALOGUE CONFIRMATION GATE; COMMITTED `28f4668` (NOT PUSHED, NOT DEPLOYED); `GOOGLE_TAGS_ACTIVE=false`; TRACKING STILL INACTIVE — LATEST AUTHORITATIVE CHECKPOINT where it differs from the sections below. Everything in the earlier 2026-12-10 checkpoint directly below that this section does not change stays current (GA4 dashboard, GTM import, contract `t1.v2`, rules, protected list).
+
+> Labels: **VERIFIED** = checked by Claude on the date given. **OWNER-REPORTED** = done or seen by the Owner, not checked by Claude. **UNVERIFIED** = not tested by anyone yet. Never report UNVERIFIED items as passed.
+> **Local implementation + focused QA only.** No deployment, push, migration, database write, GTM publish or tracking activation. `GOOGLE_TAGS_ACTIVE` = **`false`** (VERIFIED 2026-12-10, `src/lib/consentMode.ts` line 21).
+
+### 1. Baseline (VERIFIED 2026-12-10)
+| Item | Value |
+|---|---|
+| Git HEAD | T1 implementation commit **`28f4668`** + the 2026-12-10 T1 handover docs commit on top, branch `feature/checkout-orders-shipping`; **both pushed to origin 2026-12-10 (Owner-approved)** |
+| Code commit = PROD | still **`45782f2`** (`28f4668` is **not deployed** anywhere) |
+| Wrangler account | `e46e7ffd8fadc61e7fe54dc82e166f3a` (`whoami` VERIFIED at session start) |
+| PROD Worker `isolutions-pakistan-test` | `6f01ecfd…` 100% (rollback `378117b8…`) — unchanged |
+| DEV Worker `isolutions-pakistan-dev` | `0c6383b0…` 100% (rollback `95856208…`) — unchanged |
+| Migrations | DEV = PROD = **86** (VERIFIED, `migration list --remote=<ref>`); local-only unused `202611270001` (never push it) |
+| `git status --porcelain \| wc -l` | **41** after the docs commit = 40 protected entries + untracked `GTM_Phase_T1_Import.json`. All 40 protected entries untouched. |
+| GTM import JSON | unchanged — SHA-256 still starts `173a0594c293fa97` (untracked; keep it) |
+| GTM live version | **Version 1 (Empty Container) remains LIVE** — OWNER-REPORTED 2026-12-10 (Owner screenshots, manually verified); T1 import unpublished in workspace 2 |
+| GTM workspace 2 | **12 additions, 0 modifications, 0 deletions.** Both tags, their consent settings (`analytics_storage` required), the trigger conditions and the 9 user-defined variables match the expected §4 configuration of the earlier 2026-12-10 checkpoint — **OWNER-REPORTED 2026-12-10 (screenshots)**; Claude did not open the workspace |
+
+### 2. Commit `28f4668` — exactly three files (Owner-approved)
+`src/lib/consentMode.ts`, `src/StorefrontApp.tsx`, `scripts/consentMode.test.mjs`.
+- **Consent-gated GTM loader** (`gtm.js?id=GTM-59XZD4R2`, async script) only when ALL hold: `GOOGLE_TAGS_ACTIVE` + production build; `https:` + hostname exactly `isolutionspakistan.com`; storefront path; analytics consent; **auth resolved anonymous** (Supabase `getSession()` no session AND no `sb-*-auth-token` key; pending / error / 3 s timeout / unreadable storage = no load; a session key present at load — snapshotted at module evaluation, before Supabase can discard an invalid session — blocks the whole document load); allowlisted route; and, for catalogue routes, the catalogue confirmation (§3). Consent defaults always precede `gtm.js` in `dataLayer`.
+- **Route allowlist / default deny** with the fixed t1.v2 labels (identical to the GTM Custom JS validators — 168-case cross-check, 0 mismatches).
+- **Payload** exactly `{event:"isp_page_view", isp_contract:"t1.v2", isp_auth_state:"anonymous", isp_page_location, isp_page_referrer, isp_page_title}`, built only from `location.pathname`; `safeReferrer()` never forwards the raw referrer.
+- **One `isp_page_view` per document load** (latch). SPA navigation, Shop filter `replaceState` and repeated consent changes send nothing more.
+- **Withdrawal / sign-in** (this tab via `onAuthStateChange`, other tabs via `storage`, or before auth resolves): `ga-disable-G-C3Z346B0ND=true`, consent update denied, no further pushes, `_ga`, `_ga_*`, `_gid`, `_gat*` cookies expired (host + parent domain) — no reload.
+- **Privacy Policy** "Analytics and marketing tools": paragraphs switch on `GOOGLE_TAGS_ACTIVE`. While `false` the live text ("Currently active: none") is unchanged; the prepared T1 text ("Currently active: Google Tag Manager and Google Analytics 4, for page views only" + not measured: checkout, order confirmation, signed-in staff areas; Clarity / Meta still "Planned") appears only in the same build that flips the flag.
+- While `GOOGLE_TAGS_ACTIVE=false`: no auth check, no script, no push (VERIFIED in a real production build).
+
+### 3. Catalogue confirmation gate (app-side addition to contract `t1.v2`; payload and GTM JSON unchanged)
+- **Why:** focused catalogue QA (2026-12-10) found nonexistent product / collection slugs were tracked — the decision was path-pattern only and fired (~0.7–1.2 s) before the catalogue answered (~1.2–1.7 s). The GTM container also validates only the path pattern, so it does not catch this. **Fixed** by this gate.
+- **Rule:** `/product/<slug>` and `/collections/<slug>[/<slug>]` send nothing until the page confirms public, published content for the **current** path:
+  - **Product Detail:** `search_public_catalog` returned a product whose `slug` exactly equals the requested slug and has a non-empty `published_at`.
+  - **Collection:** taxonomy resolved the collection (`available`) and its catalogue lookup succeeded — **empty collections allowed**.
+  - Nonexistent, unpublished, mismatched, failed or unresolved lookups never confirm → nothing sent (fail closed; no timeout needed).
+- Confirmation re-runs every gate (consent, anonymous auth, storage session check, latch). Stale confirmations (path ≠ current path, re-checked at send time), non-catalogue paths and duplicates are ignored. A confirmation arriving before the controller exists is held and applied at init (only when tags are active).
+- **Durable record:** this section. The GTM import JSON needed no change.
+
+### 4. QA results (VERIFIED 2026-12-10)
+- `node --test scripts/consentMode.test.mjs`: **24/24 PASS**. `tsc -b`: PASS. App vs GTM JSON validators: **168 cases, 0 mismatches**.
+- **Browser QA (Playwright, localhost-served production builds under the PROD hostname; every Google request intercepted and stubbed; all other traffic blocked except read-only PROD catalogue reads — GET + the `public_catalog_taxonomy` / `search_public_catalog` RPCs; QA bundle with the flag flipped in the bundle only, source untouched; scratch files outside the repo):**
+  - PASS: no Google request before consent; Accept All → `gtm.js?id=GTM-59XZD4R2` once + one exact t1.v2 payload; query / fragment / email / phone stripped; referrer reduced; no duplicate on SPA route change / `replaceState` / re-accept; withdrawal → GA4 stop + denied update + `_ga*` cleared (other cookies kept), no reload; sign-in after load and before consent block; signed in at load (realistic, `{}` and empty token) blocks; `/checkout`, `/order-success`, `/admin`, `/staff`, `/vendor`, unknown path, `/shop/`, `/Shop`, 7+ digit path send nothing; `http`, `www`, `dev` hosts send nothing; flag-false build sends nothing and shows "Currently active: none"; flag-on QA build shows the prepared T1 wording.
+  - **Catalogue (after the gate):** PASS valid product `/product/samsung-a18`, valid collection `/collections/mobile-phones`, valid nested `/collections/mobile-phones/iphone`, valid **empty** collection (mocked 0 products) → exactly 1 view each with the exact payload; PASS nonexistent product / collection / nested collection, **unpublished product (mocked `published_at: null`)**, mismatched product (mocked), product lookup failure, collection lookup failure, taxonomy failure (each mocked 500) → 0 views, no GTM; PASS flag-false build on a valid product → nothing.
+- **UNVERIFIED:** a real Draft product in the live catalogue (mocked only — no slug available without database access); real GTM / GA4 processing; GTM Preview / Tag Assistant; GA4 DebugView; real PROD network after deployment; Consent Mode Accept / Reject / withdrawal on PROD (carried forward).
+
+### 5. Owner decisions (updated 2026-12-10)
+| # | Decision | Status |
+|---|---|---|
+| 5 | Privacy Policy "active tools" update | **DECIDED: must be live before activation.** Implemented so the T1 wording is in the same build that sets `GOOGLE_TAGS_ACTIVE=true`, i.e. live before GTM can load for any visitor. Never activate GTM with an older build. |
+| 6 | `/checkout` and `/order-success` page views | **DECIDED: stay excluded** (not in the allowlist; verified). Including them later needs a new Owner approval + contract version. |
+| 7 | Self-hosting Google Fonts | PENDING (separate later task) |
+| 8 | T1 rollout + rollback approval (push, deploy, flag flip, GTM publish) | **PENDING** |
+
+### 6. Release readiness
+- **Ready:** local implementation committed (`28f4668`), tests and focused QA passed, flag `false` (safe to deploy as a no-op for visitors).
+- **Before activation (each needs Owner approval):** (1) ~~Owner confirms GTM workspace 2 matches the import and live = Version 1~~ **DONE — OWNER-REPORTED 2026-12-10 (screenshots): Version 1 live; 12 additions / 0 modifications / 0 deletions; tags, consent settings, trigger conditions and 9 user-defined variables match**; (2) ~~push `28f4668` + docs~~ **DONE 2026-12-10 (Owner-approved push of `28f4668` + the handover docs commit)**; (3) activation build: set `GOOGLE_TAGS_ACTIVE=true` → `build:dev` / DEV deploy + DEV check (DEV is never tracked — verifies nothing loads) → PROD deploy; (4) GTM Preview / Tag Assistant + GA4 DebugView on PROD against the unpublished workspace; (5) Owner publishes GTM Version 2. **Rollback:** re-publish GTM Version 1 and/or redeploy with `GOOGLE_TAGS_ACTIVE=false` (Worker rollback refs in §1).
+- Carried forward: browser QA of Product Status filter + live progress (UNVERIFIED); Wrangler authentication isolation (pending).
+
+### 7. NEXT SESSION — first checks (stop and report any difference)
+1. `git log --oneline -3` → HEAD = the 2026-12-10 T1 docs commit on `28f4668`, equal to `origin/feature/checkout-orders-shipping` (both pushed 2026-12-10); `git status --porcelain | wc -l` → **41** (40 protected + untracked `GTM_Phase_T1_Import.json`).
+2. `grep -n "GOOGLE_TAGS_ACTIVE =" src/lib/consentMode.ts` → `false`; `node --test scripts/consentMode.test.mjs` → 24/24.
+3. `npx wrangler@4.150.0 whoami` → `e46e7ffd…`; `deployments status` → PROD `6f01ecfd…`, DEV `0c6383b0…` (run from `E:\iso-export-consentmode-1207-src`; DEV with `--config deploy/cloudflare-dev/wrangler.dev.jsonc`).
+4. `npx supabase@3.4.0 migration list --remote=<ref>` → 86 each.
+5. GTM workspace verification is DONE (OWNER-REPORTED 2026-12-10). Owner re-confirms only that live is still Version 1 (nothing published since); then wait for Owner decision 8 (deploy / activation / GTM publish).
+
+## ★★★★★★★★★★★★★★★★★★ 2026-12-10 CHECKPOINT (Pakistan time) — GTM + GA4 PHASE T1: PLAN DELIVERED, GA4 DASHBOARD COMPLETE, GTM T1 CONTAINER IMPORTED (NOT PUBLISHED), APP-SIDE CONTRACT `t1.v2` DEFINED; TRACKING STILL INACTIVE — AUTHORITATIVE where it differs from the sections below, except where the 2026-12-10 T1 IMPLEMENTATION CHECKPOINT above supersedes it. Everything in the 2026-12-09 and 2026-12-07 sections that this section does not change stays current (rules, deploy method, protected list, Consent Mode details, Search Console, Cloudflare RUM closure).
+
+> Labels: **VERIFIED** = checked by Claude on the date given. **OWNER-REPORTED** = done or seen by the Owner in a dashboard, not checked by Claude. **UNVERIFIED** = not tested by anyone yet. Never report UNVERIFIED items as passed.
+> **Planning, dashboard and import-file day. No application code, deployment, migration, database write, GTM publish, commit or push.** `GOOGLE_TAGS_ACTIVE` = **`false`** (VERIFIED 2026-12-10, `src/lib/consentMode.ts` line 17).
+
+### 1. Baseline — UNCHANGED (VERIFIED at the start of this session, 2026-12-09)
+| Item | Value |
+|---|---|
+| Git HEAD | `15a0cef` = origin, branch `feature/checkout-orders-shipping` |
+| Code commit = PROD | `45782f2` |
+| Wrangler account | `e46e7ffd8fadc61e7fe54dc82e166f3a` (`whoami` VERIFIED) |
+| PROD Worker `isolutions-pakistan-test` | `6f01ecfd…` 100% (rollback `378117b8…`) |
+| DEV Worker `isolutions-pakistan-dev` | `0c6383b0…` 100% (rollback `95856208…`) |
+| Migrations | DEV = PROD = **86**, last `202612060001`; local-only unused `202611270001` (never push it) |
+| Release baseline | `E:\iso-export-consentmode-1207-src` |
+| Hostnames | `www.isolutionspakistan.com` → **301** to the root domain (path + query kept); `http` → `https` 301; `workers.dev` unreachable. **`www` decision CLOSED: redirect only, so `PROD_TRACKING_HOSTNAMES` stays `["isolutionspakistan.com"]`.** |
+| PROD HTML | 0 Google / beacon references (tracking inactive) |
+| `git status --porcelain \| wc -l` | **45** (VERIFIED 2026-12-10) = **40 protected entries + these 4 modified handover docs + new untracked `GTM_Phase_T1_Import.json`**. All 40 protected entries untouched. |
+
+### 2. Owner decisions recorded 2026-12-09 / 2026-12-10
+| # | Decision | Status |
+|---|---|---|
+| 1 | GA4 data retention | **14 months** — DONE (Owner, GA4 dashboard) |
+| 2 | Dashboard method | **GTM container import JSON prepared by Claude, imported by the Owner** — DONE |
+| 3 | Page-view design | **One app-pushed `isp_page_view` event per document load; GTM fires one GA4 `page_view`; no All Pages / History Change triggers; GA4 browser-history page views OFF** — adopted |
+| 4 | Privacy corrections (Owner instruction 2026-12-10) | Sanitise **in the app before any dataLayer push**, fixed route labels instead of `document.title`, never raw `document.referrer`, public route allowlist with default deny, resolved anonymous auth state required before GTM loads; GTM-side validation kept as a second layer — adopted in contract `t1.v2` (§5) |
+| 5 | Privacy Policy "active tools" update timing | **PENDING** (recommended: same release as activation, before GTM is loaded for visitors) |
+| 6 | Checkout `/checkout` and `/order-success` page views | **PENDING** — excluded by default in `t1.v2`; including them needs Owner approval |
+| 7 | Self-hosting the Google Fonts (`fonts.googleapis.com` is requested before consent; not tracking, but sends the visitor IP to Google) | **PENDING** (can be a later, separate task) |
+| 8 | T1 rollout + rollback approval (code, deploy, GTM publish) | **PENDING** |
+
+### 3. Google Analytics 4 — DASHBOARD CONFIGURATION COMPLETE (OWNER-REPORTED 2026-12-10)
+Property `564129071` (account `416155034`), Measurement ID `G-C3Z346B0ND`, web stream `16331127235`.
+| Setting | Value |
+|---|---|
+| Page changes based on browser history events | **OFF** (resolves the 2026-12-09 UNVERIFIED item) |
+| Enhanced Measurement | **Page views only** (all other events off) |
+| Event data retention / User data retention | **14 months** |
+| Reset user data on new activity | **OFF** |
+| Google Signals | **OFF** |
+| User-provided data collection | **OFF** |
+| Ads personalisation | **0 / 307 regions allowed** |
+| Granular location and device data | **OFF** |
+| Reporting identity | **Device-based** |
+| Google Ads links | **0** |
+| Data redaction | Email redaction active + the 15 URL query keys listed in the 2026-12-09 section |
+- Claude's Chrome extension could not open this property: the only Chrome profile connected to Claude in Chrome ("Browser 1") is signed in to other (ESIRE) Google accounts, not `growthifyedge@gmail.com`. To let Claude read GA4/GTM dashboards, the Owner must install/sign in Claude in Chrome in the growthifyedge Chrome profile. Not required for the next task.
+
+### 4. Google Tag Manager — T1 CONTAINER IMPORTED, NOT PUBLISHED
+- **Container facts (OWNER-REPORTED):** `GTM-59XZD4R2`, account ID `6404663214`, container internal ID `286628577`, **workspace ID `2`**. Before import: live **Version 1 = Empty Container**, workspace changes 0.
+- **Import file (VERIFIED 2026-12-10):** `E:\iSolutions Pakistan-Website\GTM_Phase_T1_Import.json` — GTM export format v2, contract **`t1.v2`**, 19,770 bytes, SHA-256 starts `173a0594c293fa97`. **Untracked — keep it; do not delete.** (An earlier `t1.v1` draft was superseded the same day.)
+- **Import into workspace 2: SUCCESSFUL (OWNER-REPORTED 2026-12-10). Nothing published — live version is still Version 1 (Empty Container).** Claude did not inspect the imported workspace (UNVERIFIED).
+- **Expected workspace contents:** 2 tags, 1 trigger, 9 user variables, 3 built-in variables:
+  - **Tag `Google Tag - G-C3Z346B0ND (setup only)`** (type Google tag): no firing trigger (runs only as setup tag); `send_page_view=false`, `allow_google_signals=false`, `allow_ad_personalization_signals=false`, `cookie_flags=SameSite=Lax;Secure`, plus validated `page_location` / `page_referrer` / `page_title`; once per page load; consent **`analytics_storage` required**. GTM shows a "no trigger" warning — intended.
+  - **Tag `GA4 Event - page_view - G-C3Z346B0ND`**: event `page_view`, the same three validated fields, ecommerce/user-ID off; setup tag = the Google tag with "do not fire if setup fails"; once per page load; consent **`analytics_storage` required**.
+  - **Trigger `CE - isp_page_view - PROD allowlisted anonymous`** (Custom Event `isp_page_view`), all must match: Page Hostname = `isolutionspakistan.com`; `isp_contract` = `t1.v2`; `isp_auth_state` = `anonymous`; no `sb-*-auth-token` key in localStorage (blocked storage counts as signed in); validated page_location starts with `https://isolutionspakistan.com/`; validated title not empty; Page Path not `/admin`, `/staff`, `/vendor`, `/checkout`, `/order-success`.
+  - **Variables:** DLV `isp_contract`, `isp_page_location`, `isp_page_referrer`, `isp_page_title`, `isp_auth_state`; Custom JS `page_location (validated)`, `page_referrer (validated)`, `page_title (validated route label)`, `privileged session present`; built-ins Page Hostname, Page Path, Event.
+- **Focused validation (VERIFIED 2026-12-10): 139 checks passed, 0 failed** — route allowlist / default deny (app reference and GTM agree), query / fragment / `www` / `http` / port / look-alike / `@` addresses rejected, payload contains no `@`, `?`, `#`, 7+ digit runs or token / phone / email / order terms, raw titles rejected, referrer never raw, non-anonymous / unresolved auth blocked, consent, sequencing, once-per-load and Google-tag settings preserved.
+
+### 5. Application-side event contract `t1.v2` (APPROVED DESIGN, NOT IMPLEMENTED)
+1. **Load GTM (`gtm.js?id=GTM-59XZD4R2`) only when ALL hold:** analytics consent granted; `GOOGLE_TAGS_ACTIVE` true and the existing `trackingAllowed()` build / hostname / storefront gates pass; `location.protocol === "https:"` and hostname exactly `isolutionspakistan.com`; **auth state resolved as anonymous** (Supabase `getSession()` finished with no session AND no `sb-*-auth-token` key). Pending, failed or timed-out auth check = do not load. Consent defaults (already live) must be queued before GTM.
+2. **Public route allowlist (default deny) with fixed labels:** `/` Home; `/shop` Shop; `/about` About; `/contact` Contact; `/how-to-order` How to Order; `/faqs` FAQs; `/shipping-cancellation-policy` Shipping and Cancellation Policy; `/return-policy` Return Policy; `/privacy-policy` Privacy Policy; `/terms-and-conditions` Terms and Conditions; `/collections/<slug>` or `/collections/<slug>/<slug>` Collection; `/product/<slug>` Product Detail. Slug = `[a-z0-9]+(-[a-z0-9]+)*`; path ≤ 120 chars; any 7+ digit run rejects. Everything else (checkout, order-success, admin, staff, vendor, unknown paths that render Home, trailing slash, encoded characters) sends **nothing**.
+3. **Single push per document load (latch), built only from `location.pathname`:**
+   `{ event: "isp_page_view", isp_contract: "t1.v2", isp_auth_state: "anonymous", isp_page_location: "https://isolutionspakistan.com" + allowlistedPath, isp_page_referrer: safeReferrer(document.referrer), isp_page_title: fixedRouteLabel }`
+   - `safeReferrer`: `""` | `https://isolutionspakistan.com` + allowlisted path | `https://isolutionspakistan.com/` (internal non-allowlisted page) | external `scheme://host/` only. Never the raw referrer.
+   - No other keys. Never names, emails, phones, addresses, order IDs, search terms, tokens or auth data.
+   - No push on Shop filter `history.replaceState` changes.
+4. **Withdrawal or sign-in after load:** immediately set `ga-disable-G-C3Z346B0ND = true`, consent update denied, no further pushes, without reload (existing Consent Mode behaviour); clear `_ga*` cookies on withdrawal.
+- Reference implementation used for validation exists only in Claude's temporary scratchpad (may be deleted); this section and the JSON file are the durable record.
+
+### 6. Pending safeguards before any activation (all UNVERIFIED / not built)
+1. App loader + payload builder + latch + auth-state gate + `_ga` cookie clearing in `src/lib/consentMode.ts`, with tests (new `scripts/consentMode.test.mjs`). `GOOGLE_TAGS_ACTIVE` stays `false` until the Owner approves activation.
+2. Privacy Policy "Analytics and marketing tools" text (`src/StorefrontApp.tsx`, currently "Currently active: none") updated to name GTM + GA4 page views — same release as activation (decision 5).
+3. Owner check in GTM: workspace shows exactly the §4 items; enable **Container Settings → "Enable consent overview"** if the consent fields are not visible on the tags.
+4. Verification on PROD with **GTM Preview / Tag Assistant** (works on the unpublished workspace) and **GA4 DebugView**: zero Google requests before Accept; one `page_view` per allowlisted page; nothing on checkout / order-success / admin / staff / vendor / signed-in sessions; immediate stop on withdrawal; sanitised `dl` / `dr` / `dt` in network requests.
+5. Only after that: Owner publishes the GTM workspace (Version 2). **Rollback:** re-publish Version 1 (Empty Container) in GTM and/or set `GOOGLE_TAGS_ACTIVE=false` and redeploy (Worker rollback refs in §1).
+6. Open items carried forward: browser QA of Product Status filter + live progress (UNVERIFIED); Consent Mode Accept / Reject / withdrawal on PROD (UNVERIFIED); Wrangler authentication isolation (pending).
+
+### 7. EXACT NEXT TASK
+**GTM + GA4 Phase T1 — application-side implementation of contract `t1.v2` (Owner approval first).**
+1. Run the first checks below; stop on any difference.
+2. Present a short implementation plan for §6 items 1–2 (files: `src/lib/consentMode.ts`, `src/StorefrontApp.tsx` Privacy Policy text only, `scripts/consentMode.test.mjs`) and get Owner decisions 5, 6 and 8.
+3. After approval: implement on localhost with `GOOGLE_TAGS_ACTIVE=false`, run tests, then stop for Owner approval of commit / deploy / activation. **Do not publish GTM; do not deploy; do not commit without approval.**
+
+### 8. NEXT SESSION — first checks (stop and report any difference)
+1. `git log --oneline -3` → HEAD `15a0cef` (or a newer Owner-approved docs commit); `git status --porcelain | wc -l` → **45** (40 protected + 4 handover docs + `GTM_Phase_T1_Import.json`).
+2. `grep -n "GOOGLE_TAGS_ACTIVE =" src/lib/consentMode.ts` → `false`.
+3. `npx wrangler@4.150.0 whoami` → `e46e7ffd…`; `deployments status` → PROD `6f01ecfd…`, DEV `0c6383b0…` (run from `E:\iso-export-consentmode-1207-src`; DEV with `--config deploy/cloudflare-dev/wrangler.dev.jsonc`).
+4. `npx supabase@3.4.0 migration list --remote=<ref>` → 86 each.
+5. Owner confirms GTM live version is still Version 1 (Empty Container) with the T1 import unpublished in workspace 2.
+
+## ★★★★★★★★★★★★★★★★★ 2026-12-09 CHECKPOINT (Pakistan time) — CLOUDFLARE WEB ANALYTICS CLOSED; GOOGLE SEARCH CONSOLE SET UP; GTM + GA4 ACCOUNTS READY (TRACKING STILL INACTIVE) — AUTHORITATIVE where it differs from the sections below. Everything in the 2026-12-07 section directly below that this section does not change stays current (rules, deploy method, protected list, Consent Mode details).
+
+> Labels: **VERIFIED** = checked by Claude on the date given. **OWNER-REPORTED** = done or seen by the Owner in a dashboard, not checked by Claude. **UNVERIFIED** = not tested by anyone yet. Never report UNVERIFIED items as passed.
+> **This was a dashboard + documentation day. No application code, deployment, migration, database write, commit or push.** These four handover files were updated and are **uncommitted** (commit needs Owner approval).
+
+### 1. Baseline — UNCHANGED from 2026-12-07
+| Item | Value |
+|---|---|
+| DEV Worker `isolutions-pakistan-dev` | **`0c6383b0-c642-4d9f-8047-711727de6293`** (rollback `95856208-4d57-4d43-93f3-0172af47de7b`) |
+| PROD Worker `isolutions-pakistan-test` | **`6f01ecfd-2992-4c44-8022-91e996ffac5a`** (rollback `378117b8-1aae-4eaa-af09-6a3fa10beb76`) |
+| Code commit = PROD | `45782f2` |
+| Last recorded Git HEAD | `15a0cef` (docs commit), branch `feature/checkout-orders-shipping` |
+| Release baseline | `E:\iso-export-consentmode-1207-src` |
+| Migrations | DEV = PROD = **86** |
+| Edge `cloudinary-delete-media` | DEV v8 / PROD v5 |
+| Protected uncommitted entries | **40** (list in §4 of the 2026-12-07 section). `git status --porcelain \| wc -l` = **44** until the Owner approves committing this docs update: the 40 protected entries + these 4 modified handover files. |
+- **Cloudflare:** correct account = `Growthifyedge@gmail.com's Account` **`e46e7ffd8fadc61e7fe54dc82e166f3a`** (Wrangler `whoami` VERIFIED 2026-12-08). **Never modify the Brandify account `925405a3…`.** Wrangler authentication isolation (the shared machine's login can switch accounts) is **still pending** — always run `whoami` first and stop if the account differs.
+- All previously closed tasks stay closed. **Never reapply the completed PROD Android catalogue batch.**
+
+### 2. Cloudflare Web Analytics (RUM) — CLOSED
+- Finding (2026-12-07): Cloudflare injected `static.cloudflareinsights.com/beacon.min.js` at the edge before consent, against the approved consent policy (no analytics before explicit consent, even cookieless). Not in our code or build. Both sites used the same site token, so one zone-level Web Analytics site covered PROD and DEV.
+- **Owner disabled RUM** in the Cloudflare dashboard of the correct account (`e46e7ffd…`) and clicked Update (OWNER-REPORTED). Claude could not do it: the Wrangler token has no Web Analytics scope and the Chrome dashboard needed the Owner's sign-in.
+- **Verification (VERIFIED 2026-12-08, curl with a browser User-Agent, cache-busting query):** PROD `/` **PASS**, PROD `/shop` **PASS**, DEV `/` with Basic Auth **PASS** — all HTTP 200, **0** `cloudflareinsights` / `data-cf-beacon` references in the HTML (was 1 on each before the change) and **0** in every same-origin script the page loads.
+- **Real browser network verification was NOT performed.**
+- No code, deployment, database or Git change. **Do not reopen.**
+
+### 3. Google Search Console — SETUP COMPLETE (OWNER-REPORTED)
+- Google account `growthifyedge@gmail.com`; **Domain property `isolutionspakistan.com`**.
+- Ownership verified by **manual DNS TXT record: SUCCESS.** The Owner added **one verification TXT record in Cloudflare DNS — preserve it** (removing it un-verifies the property).
+- Property dashboard accessible; it showed **218 historical search clicks**. **No sitemaps submitted** — sitemap submission is deferred to the approved SEO / indexing phase.
+- **Setup is closed — do not reopen.**
+
+### 4. Google Tag Manager — ACCOUNT VERIFIED (OWNER-REPORTED)
+- Google account `growthifyedge@gmail.com`; account **iSolutions Pakistan**; container **isolutionspakistan.com**; **Container ID `GTM-59XZD4R2`**.
+- **Installation and activation pending.** No tag published.
+
+### 5. Google Analytics 4 — DASHBOARD CONFIGURATION COMPLETE FOR THE CURRENT STEP (OWNER-REPORTED)
+| Item | Value |
+|---|---|
+| Google account | `growthifyedge@gmail.com` |
+| Property | **iSolutions Pakistan - Website** |
+| Property ID | `564129071` |
+| Account ID | `416155034` |
+| Measurement ID | **`G-C3Z346B0ND`** |
+| Web stream ID | `16331127235` |
+| Stream URL | `https://isolutionspakistan.com` |
+- **No data received; tracking inactive.**
+- **Enhanced Measurement (saved by Owner):** Page views **enabled**. Scrolls, Outbound clicks, Site search, Form interactions, Video engagement, File downloads **disabled**. "Page changes based on browser history events" was instructed to be **disabled**; the saved checkbox state was **not independently rechecked** (UNVERIFIED) — recheck during the GTM + GA4 task, because the SPA page-view design depends on it (duplicate page views).
+- **Data redaction (saved by Owner):** email redaction **active**; **15 URL query parameter keys** saved: `q`, `s`, `search`, `query`, `keyword`, `email`, `phone`, `mobile`, `name`, `firstname`, `lastname`, `address`, `token`, `password`, `order_id`.
+
+### 6. NEXT TASK — GTM + GA4 INTEGRATION (Owner approved proceeding; NOTHING implemented or activated yet)
+- `GOOGLE_TAGS_ACTIVE` remains **false**; no loader code exists; no GTM tag published.
+- Resume the existing **Marketing Integration Strategy, Phase T1: page views only.**
+- **First deliverable: a focused implementation plan** for Owner approval, covering:
+  1. **Privacy Policy** "active tools" section updated **before** activation.
+  2. **Consent-gated loading** (Consent Mode v2 Basic: no Google request before Accept; uses the existing `trackingAllowed()` / `shouldLoadGoogleTag()` gate in `src/lib/consentMode.ts`).
+  3. **Sensitive URL sanitisation** (strip the query keys above, and anything else sensitive, before page_location is sent).
+  4. **Privileged user exclusions** (Admin / Staff / Vendor paths and any signed-in Supabase session).
+  5. **PROD-only tracking** (exact hostname `isolutionspakistan.com`; decide `www` first — add it to `PROD_TRACKING_HOSTNAMES` only if it serves the site rather than redirecting).
+  6. **Immediate withdrawal safeguards** (denied update + GA4 kill switch + `trackEvent()` refusal, without reload).
+  7. **Duplicate page-view prevention** (exactly one page_view per SPA route change; GA4 history-based page views vs our own SPA events — pick one source).
+  8. Review the remaining necessary GTM / GA4 settings (data retention, Google signals, internal-traffic / developer filters, cross-domain, referral exclusions, etc.).
+- Claude handles technical and dashboard work where authorised access permits, keeping manual Owner steps to a minimum.
+- **Owner approval required before:** code changes, publishing GTM tags, commits, pushes, deployments.
+- Still pending after implementation: real browser network verification, **Google Tag Assistant**, **GA4 DebugView**.
+- **E-commerce conversion tracking is a later, separate phase.** Meta Pixel / Clarity remain unauthorised.
+
+### 7. NEXT SESSION — first checks (stop and report any difference)
+1. `git log --oneline -3` → HEAD `15a0cef` (or a newer Owner-approved docs commit); `git status --porcelain | wc -l` → **44** (40 protected + 4 handover docs) or **40** if this docs update was committed.
+2. `npx wrangler@4.150.0 whoami` → account `e46e7ffd…`; `deployments status` → PROD `6f01ecfd…`, DEV `0c6383b0…` (`--config deploy/cloudflare-dev/wrangler.dev.jsonc`), run from `E:\iso-export-consentmode-1207-src`.
+3. `npx supabase@3.4.0 migration list --remote=<ref>` → 86 each.
+4. Then present the GTM + GA4 Phase T1 implementation plan (§6) — do not implement before Owner approval.
+- Open Owner items carried forward: browser QA of Product Status filter + live progress (UNVERIFIED); Consent Mode Accept / Reject / withdrawal on PROD (UNVERIFIED); `www` hostname decision before GA4 activation. The Cloudflare Web Analytics decision is **CLOSED**; Google Search Console is **CLOSED**.
 
 ## ★★★★★★★★★★★★★★★★ 2026-12-07 CONSOLIDATED CHECKPOINT — GOOGLE CONSENT MODE v2 (BASIC) FOUNDATION LIVE ON DEV + PROD — AUTHORITATIVE FOR EVERYTHING where it differs from the sections below. Self-contained for a fresh Claude / GPT session.
 
@@ -79,7 +315,7 @@
 ### 7. Marketing accounts and safeguards
 - Existing Google accounts (Owner-provided): **GTM `GTM-59XZD4R2`**, **GA4 `G-C3Z346B0ND`**, GA4 web **stream ID `16331127235`**. Stored in `GOOGLE_TAG_IDS` (production builds only). **GTM and GA4 remain INACTIVE** (`GOOGLE_TAGS_ACTIVE = false`, no loader code exists). Activation is a separate Owner-approved task: add a loader that runs only when `shouldLoadGoogleTag()` is true, then verify with Tag Assistant.
 - Safeguards: Basic mode (no Google request before consent), DEV/preview/localhost/www excluded, Admin/Staff/Vendor and signed-in sessions excluded. Decision for activation: if `www.isolutionspakistan.com` serves the site (not a redirect), add it to `PROD_TRACKING_HOSTNAMES`.
-- **Finding for the Owner (VERIFIED 2026-12-07):** PROD pages load the **Cloudflare Web Analytics beacon** (`static.cloudflareinsights.com/beacon.min.js`) before any consent. It is **not in our code or build** (served `index.html` = built file); Cloudflare adds it from its dashboard setting. It is not Google and Cloudflare describes it as cookieless, but the Owner should decide whether to keep it or turn it off (Cloudflare dashboard → Web Analytics / zone setting). Not changed by Claude.
+- **Finding for the Owner (VERIFIED 2026-12-07):** PROD pages load the **Cloudflare Web Analytics beacon** (`static.cloudflareinsights.com/beacon.min.js`) before any consent. It is **not in our code or build** (served `index.html` = built file); Cloudflare adds it from its dashboard setting. It is not Google and Cloudflare describes it as cookieless, but the Owner should decide whether to keep it or turn it off (Cloudflare dashboard → Web Analytics / zone setting). Not changed by Claude. **→ CLOSED 2026-12-09: Owner disabled RUM; see the 2026-12-09 checkpoint.**
 
 ### 8. Catalogue status
 - **PROD Android catalogue batch — COMPLETE (VERIFIED read-only 2026-12-06):** Catalogue Excel run `a9394468-9998-4993-a1e1-c30d0cd47e27` (`Android_Catalogue_PROD_Ready_06-Dec-2026 (1).xlsx`): **319/319 proposed changes verified against live PROD, 113 successful operations, 0 failures**. Never reapply.
