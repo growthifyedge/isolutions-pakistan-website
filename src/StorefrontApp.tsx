@@ -138,7 +138,7 @@ import {
 } from "./lib/collections";
 import { HOME_GADGET_SUBCATEGORIES, homeGadgetSubcategoryHref } from "./lib/homeGadgetSubcategories";
 import { storefrontContact } from "./lib/storefrontContact";
-import { initConsentMode } from "./lib/consentMode";
+import { GOOGLE_TAGS_ACTIVE, confirmCataloguePageView, initConsentMode } from "./lib/consentMode";
 import { PdpSpecifications } from "./PdpSpecifications";
 import {
   createStorefrontOrder,
@@ -1272,6 +1272,27 @@ function Footer() {
   );
 }
 
+// Privacy Policy "Analytics and marketing tools" wording. INACTIVE = the current, live text. ACTIVE_T1 = prepared for the
+// separately approved GTM + GA4 Phase T1 activation (page views only); shown only once GOOGLE_TAGS_ACTIVE is true.
+const PRIVACY_ANALYTICS_INACTIVE = [
+  "Currently active: none. No analytics or advertising tools are running on this website.",
+  "Planned: we may add the following free tools. Each will run only if you have allowed the matching category, and we will update this section before a tool goes live.",
+  "Google Tag Manager: loads the tools below according to your cookie choices.",
+  "Google Analytics 4 (Analytics): pages viewed, approximate location, device and browser, how you arrived on the site, and later store actions such as viewing a product, adding to cart and completed purchases.",
+  "Microsoft Clarity (Analytics): usage insights such as heatmaps and session replays of how pages are used. Clarity applies privacy masking that hides text you type into forms and other sensitive content by default; it is not a guarantee of complete anonymity.",
+  "Meta Pixel (Marketing): measures our Facebook and Instagram advertising and helps show relevant offers.",
+  "We will not intentionally send your name, phone number, email address or delivery address to these tools. They are provided by Google, Microsoft and Meta, which process data under their own privacy policies.",
+];
+const PRIVACY_ANALYTICS_ACTIVE_T1 = [
+  "Currently active: Google Tag Manager and Google Analytics 4, for page views only. They run only if you have allowed Analytics cookies, and nothing is loaded from Google before you make that choice.",
+  "Google Tag Manager: loads Google Analytics 4 according to your cookie choices.",
+  "Google Analytics 4 (Analytics): records one page view when you open a public page of this website, such as the home page, shop, a collection or a product page. We send only the page address without any search, filter or other added details, a fixed page name, and the site you came from reduced to its address (for example https://www.google.com/). Google also receives your approximate location, device and browser, and sets Google Analytics cookies (such as _ga) in your browser.",
+  "Not measured: checkout, order confirmation pages and signed-in staff areas. We do not send your name, phone number, email address, delivery address, order details or search terms to Google.",
+  "If you withdraw Analytics consent from Cookie Settings, collection stops straight away without reloading the page, and the Google Analytics cookies on this website are removed.",
+  "Planned: we may later add store actions in Google Analytics 4 (such as viewing a product, adding to cart and completed purchases), Microsoft Clarity (Analytics: usage insights such as heatmaps and session replays, with privacy masking that hides text you type into forms by default; it is not a guarantee of complete anonymity) and Meta Pixel (Marketing: measures our Facebook and Instagram advertising). Each will run only if you have allowed the matching category, and we will update this section before it goes live.",
+  "These tools are provided by Google, Microsoft and Meta, which process data under their own privacy policies.",
+];
+
 function Layout({
   children,
   taxonomy,
@@ -1279,9 +1300,25 @@ function Layout({
   children: React.ReactNode;
   taxonomy: Taxonomy;
 }) {
-  // Google Consent Mode v2 defaults (all denied) + saved choice; loads no Google script.
+  // Google Consent Mode v2 defaults (all denied) + saved choice. GTM / GA4 Phase T1 (contract t1.v2) loads only when
+  // GOOGLE_TAGS_ACTIVE is true and every gate passes; auth is resolved here and fails closed (no client = unknown).
   useEffect(() => {
-    initConsentMode(window, { mode: import.meta.env.MODE });
+    initConsentMode(window, {
+      mode: import.meta.env.MODE,
+      resolveAuth: async () => {
+        if (!supabase) return "unknown";
+        const { data, error } = await supabase.auth.getSession();
+        if (error) return "unknown";
+        return data.session ? "signed-in" : "anonymous";
+      },
+      subscribeAuth: (onSignedIn) => {
+        if (!supabase) return () => undefined;
+        const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+          if (session) onSignedIn();
+        });
+        return () => data.subscription.unsubscribe();
+      },
+    });
   }, []);
   return (
     <>
@@ -3493,6 +3530,7 @@ function CollectionPage({
 
     setLoading(true);
     setError("");
+    const requestedPath = location.pathname;
     const extras = collection.extraProducts;
     Promise.all([
       shouldFetchCollectionBase(collection) ? fetchAllPublicCatalog(collection.filters) : Promise.resolve([]),
@@ -3525,6 +3563,8 @@ function CollectionPage({
                 !collection.excludeBrands?.includes(product.brand.slug),
             )
           : bundleItems;
+        // GTM / GA4 T1: a resolved, available collection whose lookup succeeded confirms this page view (empty allowed).
+        confirmCataloguePageView(window, requestedPath);
         if (!collection.condition) {
           setProducts(visibleItems);
           return;
@@ -3832,10 +3872,15 @@ function PDP({ slug, taxonomy }: { slug: string; taxonomy: Taxonomy }) {
   const [fastDelivery, setFastDelivery] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
+    const requestedPath = location.pathname;
     fetchPublicCatalog({ slug, limit: 1 })
       .then(async (items) => {
         const next = items[0] ?? null;
         setProduct(next);
+        // GTM / GA4 T1: only an exact, published product from the public catalogue confirms this page view.
+        if (next && next.slug === slug && typeof next.published_at === "string" && next.published_at !== "") {
+          confirmCataloguePageView(window, requestedPath);
+        }
         // Selected colour and first image agree on load (the image's stored colour association decides).
         const initial = next ? initialPdpSelection(next) : { variantId: "", media: null };
         setVariantId(initial.variantId);
@@ -5021,15 +5066,8 @@ const policyPages: Record<string, PolicyContent> = {
       },
       {
         heading: "Analytics and marketing tools",
-        paragraphs: [
-          "Currently active: none. No analytics or advertising tools are running on this website.",
-          "Planned: we may add the following free tools. Each will run only if you have allowed the matching category, and we will update this section before a tool goes live.",
-          "Google Tag Manager: loads the tools below according to your cookie choices.",
-          "Google Analytics 4 (Analytics): pages viewed, approximate location, device and browser, how you arrived on the site, and later store actions such as viewing a product, adding to cart and completed purchases.",
-          "Microsoft Clarity (Analytics): usage insights such as heatmaps and session replays of how pages are used. Clarity applies privacy masking that hides text you type into forms and other sensitive content by default; it is not a guarantee of complete anonymity.",
-          "Meta Pixel (Marketing): measures our Facebook and Instagram advertising and helps show relevant offers.",
-          "We will not intentionally send your name, phone number, email address or delivery address to these tools. They are provided by Google, Microsoft and Meta, which process data under their own privacy policies.",
-        ],
+        // Switches with GOOGLE_TAGS_ACTIVE, so the policy can never describe inactive tracking as active (or the reverse).
+        paragraphs: GOOGLE_TAGS_ACTIVE ? PRIVACY_ANALYTICS_ACTIVE_T1 : PRIVACY_ANALYTICS_INACTIVE,
       },
       {
         heading: "Privacy enquiries",
